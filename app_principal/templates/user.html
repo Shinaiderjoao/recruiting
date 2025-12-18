@@ -1,0 +1,314 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js" defer></script>
+    <title>Painel do Usuário - Mupi</title>
+</head>
+<body>
+  <div x-data="{ view: 'essays', logoutModal: false, sidebarOpen: false }" x-cloak>
+    <header class="bg-white shadow p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <button class="sm:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100" @click.stop="sidebarOpen = true" aria-label="Abrir menu">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <img src="{% static 'logo.png' %}" alt="logo" class="w-15 h-10 ml-16">
+            <div class="hidden sm:block">
+              <span class="text-gray-700 ml-20">Bem-vindo, <strong>{{ user.first_name|default:user.username }}</strong></span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <span class="hidden sm:inline-block text-sm bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium">{% if is_student %}Aluno{% else %}Professor{% endif %}</span>
+            <button type="button" @click="logoutModal = true" class="text-red-600 hover:text-red-800 font-medium">Sair</button>
+        </div>
+    </header>
+
+    <!-- Logout confirmation modal -->
+    <div
+      x-show="logoutModal"
+      x-transition.opacity
+      @keydown.escape.window="logoutModal = false"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      style="display: none;"
+    >
+      <div class="absolute inset-0" @click="logoutModal = false"></div>
+
+      <div class="bg-white rounded-lg shadow-lg w-full max-w-md mx-4 relative z-10 p-6" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+        <div class="flex items-center justify-center mb-4">
+            <img src="{% static 'logo.png' %}" alt="logo" class="w-15 h-10">
+        </div>
+
+        <h1 id="logout-title" class="text-xl font-semibold text-blue-950 mb-2 text-center">Sair da Conta</h1>
+        <p class="text-gray-700 text-center mb-4">Tem certeza que deseja encerrar sua sessão?</p>
+
+        <div class="flex gap-3 justify-center">
+          <button type="button" @click="logoutModal = false" class="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300">Cancelar</button>
+          <form action="{% url 'logout' %}" method="post" class="inline">
+            {% csrf_token %}
+            <button type="submit" class="px-4 py-2 rounded bg-red-600 text-white hover:bg-red-700">Sair</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex">
+        <!-- Mobile Sidebar Drawer -->
+        <div x-show="sidebarOpen" @click.away="sidebarOpen = false" x-transition class="fixed inset-0 z-40 flex">
+          <div class="w-64 max-w-[80vw] bg-white border-r border-gray-200 p-4 sm:hidden h-full overflow-auto">
+            <div class="flex items-center justify-between mb-6">
+              <img src="{% static 'logo.png' %}" alt="logo" class="w-12 h-8">
+              <button class="p-2 rounded text-gray-700 hover:bg-gray-100" @click="sidebarOpen = false">✕</button>
+            </div>
+            <nav class="space-y-3">
+                {% if is_student %}
+                    <button @click="view = 'essays'; sidebarOpen = false" :class="view === 'essays' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Minhas Redações</button>
+                    <button @click="view = 'submit'; sidebarOpen = false" :class="view === 'submit' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Enviar Redação</button>
+                {% else %}
+                    <button @click="view = 'evaluate'; sidebarOpen = false" :class="view === 'evaluate' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Avaliar Redações</button>
+                {% endif %}
+            </nav>
+          </div>
+          <div class="flex-1 bg-black/40" @click="sidebarOpen = false"></div>
+        </div>
+
+        <!-- Desktop Sidebar -->
+        <aside class="hidden sm:block w-64 bg-gray-50 border-r border-gray-200 p-6 min-h-screen">
+            <h2 class="text-lg font-bold text-gray-900 mb-6">Menu</h2>
+            <nav class="space-y-3">
+                {% if is_student %}
+                    <button @click="view = 'essays'" :class="view === 'essays' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Minhas Redações</button>
+                    <button @click="view = 'submit'" :class="view === 'submit' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Enviar Redação</button>
+                {% else %}
+                    <button @click="view = 'evaluate'" :class="view === 'evaluate' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Avaliar Redações</button>
+                {% endif %}
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 sm:p-8 min-w-0">
+            {% if messages %}
+                <div class="mb-6 space-y-2">
+                    {% for message in messages %}
+                        <div class="p-4 rounded-lg {% if message.tags %}bg-green-100 text-green-700{% else %}bg-blue-100 text-blue-700{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="bg-red-500 w-64">
+                <input type="text">
+            </div>
+
+            <!-- Student: View Essays -->
+            {% if is_student %}
+                <div x-show="view === 'essays'" x-transition class="max-w-6xl">
+                    <h2 class="text-3xl font-bold text-gray-900 mb-8">Minhas Redações</h2>
+                    
+                    {% if essays %}
+                        <div class="grid gap-6">
+                            {% for essay in essays %}
+                                <div class="bg-white rounded-lg shadow-md border-l-4 {% if essay.status == 'evaluated' %}border-green-500{% else %}border-blue-500{% endif %} p-4 sm:p-6 min-w-0 break-words">
+                                    <div class="flex justify-between items-start mb-4 flex-wrap">
+                                        <div class="min-w-0">
+                                            <h3 class="text-xl font-bold text-gray-900 break-words">{{ essay.title }}</h3>
+                                            <p class="text-sm text-gray-500 truncate sm:truncate-none">Enviada em {{ essay.created_at|date:'d/m/Y H:i' }}</p>
+                                        </div>
+                                        <span class="inline-block shrink-0 mt-2 sm:mt-0 px-4 py-2 rounded-full text-sm font-medium {% if essay.status == 'evaluated' %}bg-green-100 text-green-700{% elif essay.status == 'submitted' %}bg-blue-100 text-blue-700{% else %}bg-yellow-100 text-yellow-700{% endif %}">
+                                            {% if essay.status == 'evaluated' %}✓ Avaliada{% elif essay.status == 'submitted' %}Enviada{% else %}⏸ Pendente{% endif %}
+                                        </span>
+                                    </div>
+                                    
+                                    <p class="text-gray-700 mb-4 line-clamp-3 break-words whitespace-normal">{{ essay.content }}</p>
+                                    
+                                    {% if essay.score %}
+                                        <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <span class="font-semibold text-gray-700">Pontuação</span>
+                                                <span class="text-2xl font-bold text-blue-600">{{ essay.score }}/1000</span>
+                                            </div>
+                                            <div class="w-full bg-gray-300 rounded-full h-2 overflow-hidden">
+                                                <div class="bg-gradient-to-r from-blue-500 to-green-500 h-2 rounded-full transition-all duration-500 ease-out" role="progressbar" aria-valuenow="{{ essay.score|default:0 }}" aria-valuemin="0" aria-valuemax="1000" style="width: calc({{ essay.score|default:0 }}% / 10); max-width:100%;"></div>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                    
+                                    {% if essay.feedback %}
+                                        <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+                                            <h4 class="font-semibold text-blue-900 mb-2">Feedback do Professor</h4>
+                                            <p class="text-blue-800 whitespace-pre-wrap">{{ essay.feedback }}</p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-12 bg-gray-50 rounded-lg">
+                            <p class="text-gray-500 text-lg mb-4">Você ainda não enviou nenhuma redação</p>
+                            <button @click="view = 'submit'" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium">
+                                Enviar primeira redação
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Student: Submit Essay Form -->
+                <div x-show="view === 'submit'" x-transition class="max-w-2xl">
+                    <h2 class="text-3xl font-bold text-gray-900 mb-8">Enviar Redação</h2>
+                    
+                    <form action="{% url 'submit_essay' %}" method="post" class="bg-white rounded-lg shadow-md p-8 space-y-6">
+                        {% csrf_token %}
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Nome</label>
+                            <input type="text" value="{{ user.get_full_name|default:user.username }}" disabled class="w-full px-4 py-3 rounded-lg border border-gray-300 bg-gray-100 text-gray-700">
+                            <p class="text-xs text-gray-500 mt-1">Nome do seu perfil</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                            <input type="email" value="{{ user.email }}" disabled class="w-full px-4 py-3 rounded-lg border border-gray-300 bg-gray-100 text-gray-700">
+                            <p class="text-xs text-gray-500 mt-1">Email associado à sua conta</p>
+                        </div>
+
+                        <div>
+                            <label for="title" class="block text-sm font-medium text-gray-700 mb-2">Título da Redação *</label>
+                            <input type="text" id="title" name="title" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: A importância da leitura na educação">
+                        </div>
+
+                        <div>
+                            <label for="content" class="block text-sm font-medium text-gray-700 mb-2">Redação *</label>
+                            <textarea id="content" name="content" required rows="12" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical" placeholder="Digite sua redação aqui..."></textarea>
+                            <p class="text-xs text-gray-500 mt-1">Mínimo de 200 palavras recomendado</p>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition">
+                                Enviar Redação
+                            </button>
+                            <button type="button" @click="view = 'essays'" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-900 px-6 py-3 rounded-lg font-medium transition">
+                                Voltar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            {% endif %}
+
+            <!-- Teacher: Evaluate Essays -->
+            {% if is_teacher %}
+                <div x-show="view === 'evaluate'" x-transition class="max-w-7xl">
+                    <h2 class="text-3xl font-bold text-gray-900 mb-8">Avaliar Redações dos Alunos</h2>
+                    
+                    {% if essays %}
+                        <div class="space-y-6">
+                            {% for essay in essays %}
+                                <div class="bg-white rounded-lg shadow-md border-l-4 border-orange-500 p-4 sm:p-8 min-w-0 break-words" x-data="{ expanded: false }">
+                                    <div class="flex justify-between items-start mb-4 flex-wrap">
+                                        <div class="min-w-0">
+                                            <h3 class="text-xl font-bold text-gray-900 break-words">{{ essay.title }}</h3>
+                                            <p class="text-sm text-gray-500 truncate sm:truncate-none">
+                                                <strong>Aluno:</strong> {{ essay.student.get_full_name|default:essay.student.username }} 
+                                                | <strong>Enviada em:</strong> {{ essay.created_at|date:'d/m/Y H:i' }}
+                                            </p>
+                                        </div>
+                                        <span class="inline-block shrink-0 mt-2 sm:mt-0 px-4 py-2 rounded-full text-sm font-medium {% if essay.status == 'evaluated' %}bg-green-100 text-green-700{% else %}bg-orange-100 text-orange-700{% endif %}">
+                                            {% if essay.status == 'evaluated' %}✓ Avaliada{% else %}⏳ Pendente{% endif %}
+                                        </span>
+                                    </div>
+
+                                    <!-- Essay Preview -->
+                                    <button @click="expanded = !expanded" class="w-full text-left mb-4 p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition">
+                                        <p class="font-semibold text-gray-900 mb-2">{{ essay.content|truncatewords:30 }}</p>
+                                        <p class="text-sm text-gray-600" x-text="expanded ? 'Ocultar redação completa' : 'Ver redação completa'"></p>
+                                    </button>
+
+                                    <div x-show="expanded" x-transition class="bg-gray-50 p-6 rounded-lg mb-6 max-h-96 overflow-y-auto border border-gray-200">
+                                        <h4 class="font-semibold text-gray-900 mb-3">Redação Completa</h4>
+                                        <p class="text-gray-700 whitespace-pre-wrap">{{ essay.content }}</p>
+                                    </div>
+
+                                    <!-- Evaluation Form (only if not evaluated) -->
+                                    {% if essay.status != 'evaluated' %}
+                                        <form action="{% url 'evaluate_essay' essay.id %}" method="post" class="bg-blue-50 p-6 rounded-lg border border-blue-200">
+                                            {% csrf_token %}
+                                            
+                                            <h4 class="font-semibold text-gray-900 mb-4">Avaliar Redação</h4>
+
+                                            <div class="mb-6">
+                                                <label for="score-{{ essay.id }}" class="block text-sm font-medium text-gray-700 mb-3">
+                                                    Pontuação (0-1000)
+                                                </label>
+                                                <input type="range" id="score-{{ essay.id }}" name="score" min="0" max="1000" value="500" 
+                                                    @input="$el.nextElementSibling.textContent = $el.value + ' pontos'"
+                                                    class="w-full h-2 bg-gray-300 rounded-lg appearance-none cursor-pointer">
+                                                <div class="text-lg font-bold text-blue-600 mt-2">500 pontos</div>
+                                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3 text-xs text-gray-600">
+                                                    <div>0 - Péssimo</div>
+                                                    <div>250 - Ruim</div>
+                                                    <div>500 - Médio</div>
+                                                    <div>750 - Bom</div>
+                                                    <div>1000 - Excelente</div>
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-6">
+                                                <label for="feedback-{{ essay.id }}" class="block text-sm font-medium text-gray-700 mb-2">
+                                                    Feedback (opcional)
+                                                </label>
+                                                <textarea id="feedback-{{ essay.id }}" name="feedback" rows="5" 
+                                                    class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical"
+                                                    placeholder="Adicione comentários construtivos para o aluno..."></textarea>
+                                            </div>
+
+                                            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition">
+                                                ✓ Salvar Avaliação
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <!-- Show evaluated essay info -->
+                                        <div class="bg-green-50 p-6 rounded-lg border border-green-200">
+                                            <h4 class="font-semibold text-green-900 mb-4">Avaliação Concluída</h4>
+                                            
+                                            <div class="mb-4">
+                                                <div class="flex items-center justify-between mb-2">
+                                                    <span class="font-semibold text-gray-700">Pontuação</span>
+                                                    <span class="text-2xl font-bold text-green-600">{{ essay.score }}/1000</span>
+                                                </div>
+                                                <div class="w-full bg-gray-300 rounded-full h-2 overflow-hidden">
+                                                    <div class="bg-gradient-to-r from-blue-500 to-green-500 h-2 rounded-full transition-all duration-500 ease-out" role="progressbar" aria-valuenow="{{ essay.score|default:0 }}" aria-valuemin="0" aria-valuemax="1000" style="width: calc({{ essay.score|default:0 }}% / 10); max-width:100%;"></div>
+                                                </div>
+                                            </div>
+
+                                            {% if essay.feedback %}
+                                                <div class="bg-white p-4 rounded border border-green-300 mb-3">
+                                                    <p class="text-sm text-gray-700 whitespace-pre-wrap">{{ essay.feedback }}</p>
+                                                </div>
+                                            {% endif %}
+
+                                            <p class="text-sm text-green-700">
+                                                Avaliada por {{ essay.evaluated_by.get_full_name|default:essay.evaluated_by.username }} em {{ essay.evaluated_at|date:'d/m/Y H:i' }}
+                                            </p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-12 bg-gray-50 rounded-lg">
+                            <p class="text-gray-500 text-lg">Nenhuma redação para avaliar no momento</p>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </main>
+    </div>
+  </div>
+</body>
+</html>
