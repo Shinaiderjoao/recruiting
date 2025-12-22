@@ -7,7 +7,11 @@
             <button class="p-2 rounded text-gray-700 hover:bg-gray-100" @click="sidebarOpen = false">✕</button>
         </div>
         <nav class="space-y-3">
-            {% include 'partials/sidebar_nav.html' %}
+            {% if nav_links %}
+                {% include 'partials/sidebar_nav_links.html' %}
+            {% else %}
+                {% include 'partials/sidebar_nav.html' %}
+            {% endif %}
         </nav>
     </div>
     <div class="flex-1 bg-black/40" @click="sidebarOpen = false"></div>
@@ -17,7 +21,11 @@
 <aside class="hidden sm:block w-64 bg-gray-50 border-r border-gray-200 p-6 min-h-screen">
     <h2 class="text-lg font-bold text-gray-900 mb-6">Menu</h2>
     <nav class="space-y-3">
-        {% include 'partials/sidebar_nav.html' %}
+        {% if nav_links %}
+            {% include 'partials/sidebar_nav_links.html' %}
+        {% else %}
+            {% include 'partials/sidebar_nav.html' %}
+        {% endif %}
     </nav>
 </aside>
 

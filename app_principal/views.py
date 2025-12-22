@@ -140,6 +140,10 @@ def user_dashboard(request):
     """User dashboard for both students and professors"""
     # Ensure user has a profile, create if doesn't exist
     profile, created = UserProfile.objects.get_or_create(user=request.user)
+
+    # Students now use dedicated pages (no Alpine view switching on a single template)
+    if profile.role == 'student':
+        return redirect('student_dashboard')
     
     # Check if this is an HTMX request for filtering essays
     # HTMX sends 'HX-Request' header with value 'true'
@@ -274,6 +278,103 @@ def user_dashboard(request):
             return render(request, 'partials/teacher_essays_list.html', context)
     
     return render(request, 'user.html', context)
+
+
+@login_required_404
+def student_dashboard(request):
+    """Student dashboard page (separate template/page)."""
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    if profile.role != 'student':
+        return redirect('user_dashboard')
+
+    student_essays = Essay.objects.filter(student=request.user)
+
+    # Chart data: essays per day (last 30 days)
+    chart_data = defaultdict(int)
+    today = timezone.now().date()
+    for i in range(30):
+        date = today - timedelta(days=i)
+        chart_data[date.strftime('%d/%m')] = 0
+
+    for essay in student_essays:
+        if essay.created_at:
+            date_key = essay.created_at.date().strftime('%d/%m')
+            chart_data[date_key] += 1
+
+    sorted_dates = sorted(chart_data.keys(), key=lambda x: datetime.strptime(x, '%d/%m'))
+
+    context = {
+        'user_role': profile.role,
+        'is_student': True,
+        'is_teacher': False,
+        'nav_links': True,
+        'active_page': 'student_dashboard',
+        'chart_labels': json.dumps(sorted_dates),
+        'chart_data': json.dumps([chart_data[date] for date in sorted_dates]),
+        'total_essays': student_essays.count(),
+    }
+    return render(request, 'student/dashboard.html', context)
+
+
+@login_required_404
+def student_essays(request):
+    """Student essays list page (separate template/page)."""
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    if profile.role != 'student':
+        return redirect('user_dashboard')
+
+    search_query = request.GET.get('search', '').strip()
+    status_filter = request.GET.get('status', 'all')
+
+    essays_query = Essay.objects.filter(student=request.user)
+
+    if status_filter == 'pending':
+        essays_query = essays_query.filter(status__in=['submitted', 'pending'])
+    elif status_filter == 'evaluated':
+        essays_query = essays_query.filter(status='evaluated')
+    elif status_filter == 'deleted':
+        essays_query = essays_query.filter(status='deleted')
+
+    # By default, hide deleted unless explicitly requested
+    if status_filter not in ['deleted', 'all']:
+        essays_query = essays_query.exclude(status='deleted')
+
+    if search_query:
+        essays_query = essays_query.filter(title__icontains=search_query)
+
+    paginator = Paginator(essays_query, 10)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+
+    context = {
+        'user_role': profile.role,
+        'is_student': True,
+        'is_teacher': False,
+        'nav_links': True,
+        'active_page': 'student_essays',
+        'search_query': search_query,
+        'status_filter': status_filter,
+        'page_obj': page_obj,
+        'essays': page_obj,
+    }
+    return render(request, 'student/essays.html', context)
+
+
+@login_required_404
+def student_submit(request):
+    """Student submit essay page (separate template/page)."""
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    if profile.role != 'student':
+        return redirect('user_dashboard')
+
+    context = {
+        'user_role': profile.role,
+        'is_student': True,
+        'is_teacher': False,
+        'nav_links': True,
+        'active_page': 'student_submit',
+    }
+    return render(request, 'student/submit.html', context)
 
 
 @login_required_404

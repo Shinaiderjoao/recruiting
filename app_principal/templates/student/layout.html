@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Painel do Aluno - Mupi{% endblock %}
+
+{% block extra_head %}
+<style>
+  [x-cloak] { display: none !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div x-data="{ logoutModal: false, sidebarOpen: false }">
+  {% include 'partials/header.html' %}
+  {% include 'partials/logout_modal.html' %}
+
+  <div class="flex">
+    {% include 'partials/sidebar.html' %}
+
+    <main class="flex-1 p-6 sm:p-8 min-w-0">
+      {% if messages %}
+        <div class="mb-6 space-y-2">
+          {% for message in messages %}
+            <div class="p-4 rounded-lg {% if message.tags %}bg-green-100 text-green-700{% else %}bg-blue-100 text-blue-700{% endif %}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block student_content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+  {% include 'partials/chart_scripts.html' %}
+{% endblock %}
+
+

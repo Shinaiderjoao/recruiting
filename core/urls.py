@@ -34,6 +34,12 @@ urlpatterns = [
     
     # User dashboard and essay management
     path('dashboard/', views.user_dashboard, name='user_dashboard'),
+    
+    # Student pages (separated templates/pages, no Alpine view switching)
+    path('aluno/dashboard/', views.student_dashboard, name='student_dashboard'),
+    path('aluno/redacoes/', views.student_essays, name='student_essays'),
+    path('aluno/enviar-redacao/', views.student_submit, name='student_submit'),
+
     path('essay/submit/', views.submit_essay, name='submit_essay'),
     path('essay/<int:essay_id>/evaluate/', views.evaluate_essay, name='evaluate_essay'),
     path('essay/<int:essay_id>/delete/', views.delete_essay, name='delete_essay'),

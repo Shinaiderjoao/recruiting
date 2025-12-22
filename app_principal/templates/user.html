@@ -9,10 +9,14 @@
         <script src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js" defer></script>
         <script src="https://unpkg.com/htmx.org@1.9.10"></script>
 
+        <style>
+            [x-cloak] { display: none !important; }
+        </style>
 
         <script>
-            // Configurar HTMX para incluir CSRF token em requisições
-            document.body.addEventListener('htmx:configRequest', function(event) {
+            // Configurar HTMX para incluir CSRF token em requisições.
+            // Importante: não use document.body aqui (no <head> o body pode não existir ainda).
+            document.addEventListener('htmx:configRequest', function(event) {
                 event.detail.headers['X-CSRFToken'] = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
             });
         </script>
@@ -22,7 +26,7 @@
         <title>Painel do Usuário - Mupi</title>
     </head>
 <body>
-  <div x-data="{ view: '{% if is_teacher %}{% if search_query or status_filter %}evaluate{% else %}dashboard{% endif %}{% else %}dashboard{% endif %}', logoutModal: false, sidebarOpen: false, chartType: 'bar' }" x-cloak>
+  <div x-data="{ view: '{% if is_teacher %}{% if search_query or status_filter %}evaluate{% else %}dashboard{% endif %}{% else %}dashboard{% endif %}', logoutModal: false, sidebarOpen: false, chartType: 'bar' }">
     <header class="bg-white shadow p-4 flex items-center justify-between">
          <div class="flex items-center gap-3">
             <button class="sm:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100" @click.stop="sidebarOpen = true" aria-label="Abrir menu">
@@ -221,7 +225,7 @@
                     </div>
                     
                     <div id="essays-list">
-                    {% if page_obj %}
+                    {% if page_obj and page_obj.paginator.count > 0 %}
                         <div class="mb-4 text-sm text-gray-600">
                             Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ page_obj.paginator.count }} redações
                         </div>
@@ -606,7 +610,7 @@
                 </div>
 
                 <!-- Student: Submit Essay Form -->
-                <div x-show="view === 'submit'" x-transition class="max-w-2xl">
+                <div x-show="view === 'submit'" class="max-w-2xl">
                     <h2 class="text-3xl font-bold text-gray-900 mb-8">Enviar Redação</h2>
                     
                     <form action="{% url 'submit_essay' %}" method="post" class="bg-white rounded-lg shadow-md p-8 space-y-6">

@@ -1,0 +1,29 @@
+{% if is_student %}
+    <a href="{% url 'student_dashboard' %}"
+       class="w-full text-left px-4 py-3 rounded-lg transition block {% if active_page == 'student_dashboard' %}bg-blue-600 text-white{% else %}text-gray-700 hover:bg-gray-200{% endif %}">
+        Dashboard
+    </a>
+    <a href="{% url 'student_essays' %}"
+       class="w-full text-left px-4 py-3 rounded-lg transition block {% if active_page == 'student_essays' %}bg-blue-600 text-white{% else %}text-gray-700 hover:bg-gray-200{% endif %}">
+        Minhas Redações
+    </a>
+    <a href="{% url 'student_submit' %}"
+       class="w-full text-left px-4 py-3 rounded-lg transition block {% if active_page == 'student_submit' %}bg-blue-600 text-white{% else %}text-gray-700 hover:bg-gray-200{% endif %}">
+        Enviar Redação
+    </a>
+    <a href="{% url 'messages' %}"
+       class="w-full text-left px-4 py-3 rounded-lg transition text-gray-700 hover:bg-gray-200 block">
+        Mensagens
+    </a>
+{% else %}
+    <a href="{% url 'user_dashboard' %}"
+       class="w-full text-left px-4 py-3 rounded-lg transition block text-gray-700 hover:bg-gray-200">
+        Dashboard
+    </a>
+    <a href="{% url 'messages' %}"
+       class="w-full text-left px-4 py-3 rounded-lg transition text-gray-700 hover:bg-gray-200 block">
+        Mensagens
+    </a>
+{% endif %}
+
+

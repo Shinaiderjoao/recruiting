@@ -1,0 +1,22 @@
+{% extends 'student/layout.html' %}
+
+{% block title %}Minhas Redações - Mupi{% endblock %}
+
+{% block student_content %}
+<div class="max-w-7xl">
+  <div class="flex items-center justify-between gap-4 flex-wrap mb-6">
+    <h2 class="text-3xl font-bold text-gray-900">Minhas Redações</h2>
+    <a href="{% url 'student_submit' %}" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-medium transition">
+      Enviar Redação
+    </a>
+  </div>
+
+  {% include 'partials/essay_filters.html' %}
+
+  <div id="essays-list">
+    {% include 'partials/student_essays_list.html' %}
+  </div>
+</div>
+{% endblock %}
+
+

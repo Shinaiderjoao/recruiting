@@ -1,0 +1,46 @@
+{% extends 'student/layout.html' %}
+
+{% block title %}Dashboard do Aluno - Mupi{% endblock %}
+
+{% block student_content %}
+<div class="max-w-7xl">
+  <h2 class="text-3xl font-bold text-gray-900 mb-8">Dashboard</h2>
+
+  <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-xl font-bold text-gray-900">Redações Enviadas</h3>
+      <div class="flex gap-2 flex-wrap">
+        <button type="button"
+                onclick="window.updateStudentChart && window.updateStudentChart('bar')"
+                class="px-4 py-2 rounded-lg text-sm font-medium transition bg-blue-600 text-white">
+          Gráfico de Barras
+        </button>
+        <button type="button"
+                onclick="window.updateStudentChart && window.updateStudentChart('pie')"
+                class="px-4 py-2 rounded-lg text-sm font-medium transition bg-gray-200 text-gray-700">
+          Gráfico de Pizza
+        </button>
+        <button type="button"
+                onclick="window.updateStudentChart && window.updateStudentChart('line')"
+                class="px-4 py-2 rounded-lg text-sm font-medium transition bg-gray-200 text-gray-700">
+          Gráfico de Linhas
+        </button>
+      </div>
+    </div>
+    <div class="mb-4">
+      <p class="text-sm text-gray-600">Total de redações enviadas: <span class="font-bold text-blue-600">{{ total_essays|default:0 }}</span></p>
+    </div>
+    <div class="h-96">
+      <canvas id="studentEssaysChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.updateStudentChart) window.updateStudentChart('bar');
+  });
+</script>
+{% endblock %}
+
+
