@@ -12,7 +12,7 @@
     <title>Mupi</title>
 </head>
 <body>
-  <div x-data="{ open: false, mode: 'login', navOpen: false }" x-cloak>
+  <div x-data="{ open: false, mode: 'login', navOpen: false, selectedRole: '' }" x-cloak>
     {% if messages %}
       <div class="max-w-2xl mx-auto mt-4 space-y-2">
         {% for message in messages %}
@@ -22,7 +22,7 @@
     {% endif %}
 
     <header class="bg-white p-4 flex items-center justify-between">
-      <div class="flex items-center gap-4">
+       <div class="flex items-center gap-4">
         <img src="{% static 'logo.png' %}" alt="logo" class="w-15 h-10 ml-24">
         <!-- mobile hamburger -->
         <button @click="navOpen = !navOpen" class="sm:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100" aria-label="Abrir menu">
@@ -38,6 +38,8 @@
         <button class="text-blue-950 hover:text-blue-600 bg-white hover:bg-gray-200 px-2 sm:px-3 py-1 sm:py-2 rounded-lg text-center font-bold text-sm">Planos</button>
         <button @click="open = true; mode = 'login'" class="text-white hover:text-gray-100 bg-blue-950 hover:bg-blue-900 px-3 py-1 sm:py-2 rounded-lg text-center text-sm mr-24">Login</button>
       </nav>
+      </header>
+     
 
     <!-- Alpine-powered Login / Signup Modal -->
     <div
@@ -73,6 +75,7 @@
             action="{% url 'login' %}"
             method="post"
             class="space-y-4"
+            
           >
             {% csrf_token %}
             <div>
@@ -91,11 +94,62 @@
 
             <p class="text-sm text-center text-gray-600">
               Ainda não tem conta?
-              <button type="button" @click="mode='signup'" class="text-blue-600 hover:text-blue-950 font-bold">
+              <button type="button" @click="mode='role_selection'" class="text-blue-600 hover:text-blue-950 font-bold">
                 Criar conta
               </button>
             </p>
           </form>
+
+          <!-- Role Selection (Aluno ou Professor) -->
+          <div
+            x-show="mode === 'role_selection'"
+            x-transition
+            class="space-y-6"
+          >
+            <h2 class="text-2xl font-bold text-gray-900 text-center mb-6">Escolha seu perfil</h2>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Card Aluno -->
+              <button
+                type="button"
+                @click="selectedRole = 'student'; mode = 'signup'"
+                class="group p-6 border-2 border-gray-200 rounded-lg hover:border-blue-600 hover:bg-blue-50 transition-all transform hover:scale-105 cursor-pointer text-left"
+              >
+                <div class="flex flex-col items-center text-center">
+                  <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-blue-600 transition-colors">
+                    <svg class="w-8 h-8 text-blue-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                  </div>
+                  <h3 class="text-xl font-bold text-gray-900 mb-2">Aluno</h3>
+                  <p class="text-sm text-gray-600">Envie suas redações e receba correções detalhadas dos professores</p>
+                </div>
+              </button>
+
+              <!-- Card Professor -->
+              <button
+                type="button"
+                @click="selectedRole = 'teacher'; mode = 'signup'"
+                class="group p-6 border-2 border-gray-200 rounded-lg hover:border-blue-600 hover:bg-blue-50 transition-all transform hover:scale-105 cursor-pointer text-left"
+              >
+                <div class="flex flex-col items-center text-center">
+                  <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-blue-600 transition-colors">
+                    <svg class="w-8 h-8 text-blue-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                    </svg>
+                  </div>
+                  <h3 class="text-xl font-bold text-gray-900 mb-2">Professor</h3>
+                  <p class="text-sm text-gray-600">Corrija redações de alunos e ajude-os a melhorar sua escrita</p>
+                </div>
+              </button>
+            </div>
+
+            <p class="text-sm text-center text-gray-600">
+              <button type="button" @click="mode='login'" class="text-blue-600 hover:text-blue-950 font-bold">
+                Voltar ao Login
+              </button>
+            </p>
+          </div>
 
           <!-- Signup -->
           <form
@@ -106,39 +160,39 @@
             class="space-y-4"
           >
             {% csrf_token %}
+            <input type="hidden" name="role" :value="selectedRole">
+            
+            <div class="mb-4">
+              <button
+                type="button"
+                @click="mode = 'role_selection'"
+                class="text-blue-600 hover:text-blue-950 font-medium flex items-center gap-2"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                Voltar
+              </button>
+            </div>
+
             <div>
               <label class="block text-sm font-medium text-gray-700">Nome Completo</label>
-              <input type="text" name="full_name" required class="mt-1 w-full rounded-md border-gray-300 px-3 py-2">
+              <input type="text" name="full_name" required class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2">
             </div>
 
             <div>
               <label class="block text-sm font-medium text-gray-700">Email</label>
-              <input type="email" name="email" required class="mt-1 w-full rounded-md border-gray-300 px-3 py-2">
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700">Perfil</label>
-              <div class="mt-2 flex items-center gap-6">
-                <label class="inline-flex items-center">
-                  <input type="radio" name="role" value="student" checked class="h-4 w-4 text-blue-600">
-                  <span class="ml-2 text-gray-700">Aluno</span>
-                </label>
-                <label class="inline-flex items-center">
-                  <input type="radio" name="role" value="teacher" class="h-4 w-4 text-blue-600">
-                  <span class="ml-2 text-gray-700">Professor</span>
-                </label>
-              </div>
-              <p class="text-xs text-gray-500 mt-1">Escolha seu perfil — professores podem avaliar redações.</p>
+              <input type="email" name="email" required class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2">
             </div>
 
             <div>
               <label class="block text-sm font-medium text-gray-700">Senha</label>
-              <input type="password" name="password1" required class="mt-1 w-full rounded-md border-gray-300 px-3 py-2">
+              <input type="password" name="password1" required class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2">
             </div>
 
             <div>
               <label class="block text-sm font-medium text-gray-700">Confirmar senha</label>
-              <input type="password" name="password2" required class="mt-1 w-full rounded-md border-gray-300 px-3 py-2">
+              <input type="password" name="password2" required class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2">
             </div>
 
             <button type="submit" class="w-full bg-blue-950 text-white py-2 rounded-md">
@@ -155,10 +209,7 @@
       </div>
     </div>
 
-  </div>
-
-
-<section class="relative overflow-hidden">
+    <section class="relative overflow-hidden">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
         <div class="grid lg:grid-cols-2 gap-12 items-center">
           <div class="text-center lg:text-left">
@@ -174,7 +225,7 @@
             </p>
 
             <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start w-full">
-              <button class="group bg-blue-950 hover:bg-blue-700 text-white px-6 sm:px-8 py-3 sm:py-4 rounded-xl font-semibold text-lg transition-all transform hover:scale-105 hover:shadow-xl flex items-center justify-center gap-2 w-full sm:w-auto">
+              <button type="button"  @click="open=true; mode='login'" class="group bg-blue-950 hover:bg-blue-700 text-white px-6 sm:px-8 py-3 sm:py-4 rounded-xl font-semibold text-lg transition-all transform hover:scale-105 hover:shadow-xl flex items-center justify-center gap-2 w-full sm:w-auto">
                 Começar Gratuitamente
                 <!-- arrow right icon -->
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
@@ -244,6 +295,11 @@
       </div>
 
 </section>
+
+  </div>
+
+
+
 
 </body>
 </html>

@@ -1,0 +1,5 @@
+<div x-show="view === 'dashboard'" x-transition class="max-w-7xl" x-data="{ chartInitialized: false }" x-init="setTimeout(() => { if (!chartInitialized) { updateStudentChart('bar'); chartInitialized = true; } }, 500)">
+    <h2 class="text-3xl font-bold text-gray-900 mb-8">Dashboard</h2>
+    {% include 'partials/dashboard_chart.html' with chart_title="Redações Enviadas" chart_description="Total de redações enviadas" chart_total=total_essays chart_id="studentEssaysChart" chart_update_function="updateStudentChart" %}
+</div>
+

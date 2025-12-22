@@ -1,0 +1,87 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 - Página Não Encontrada | Mupi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 min-h-screen flex items-center justify-center p-4">
+    <div class="relative z-10 max-w-4xl mx-auto w-full">
+        <div class="bg-white rounded-3xl shadow-2xl p-8 md:p-12 text-center">
+            <!-- Logo -->
+            <div class="mb-8 float-animation">
+                <img src="{% static 'logo.png' %}" alt="Mupi Logo" class="w-36 h-30 mx-auto drop-shadow-lg">
+            </div>
+
+            <!-- Error Code -->
+            <div class="mb-8 relative">
+                <h1 class="text-9xl md:text-[12rem] font-black text-transparent bg-clip-text bg-blue-950 mb-4">
+                    404
+                </h1>
+            </div>
+
+            <!-- Error Message -->
+            <div class="mb-10">
+                <h2 class="text-4xl md:text-5xl font-bold text-gray-800 mb-6">
+                    Oops! Página Não Encontrada
+                </h2>
+            </div>
+
+            <!-- Animated Illustration -->
+            <div class="mb-10 flex justify-center">
+                <div class="relative">
+                    <svg class="w-48 h-48 md:w-64 md:h-64 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">
+                {% if not user.is_authenticated %}
+                    <a href="{% url 'landpage' %}" 
+                       class="group px-8 py-4 bg-blue-950 hover:from-blue-700 hover:to-purple-700 text-white font-bold rounded-xl shadow-lg transition-all duration-300 transform hover:scale-105 hover:shadow-2xl flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                        </svg>
+                        Ir para Página Inicial
+                    </a>
+                    <a href="{% url 'landpage' %}#login" 
+                       class="group px-8 py-4 bg-white hover:bg-gray-50 text-blue-600 font-bold rounded-xl border-2 border-blue-600 transition-all duration-300 transform hover:scale-105 hover:shadow-lg flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path>
+                        </svg>
+                        Fazer Login
+                    </a>
+                {% else %}
+                    <a href="{% url 'user_dashboard' %}" 
+                       class="group px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold rounded-xl shadow-lg transition-all duration-300 transform hover:scale-105 hover:shadow-2xl flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                        Voltar ao Dashboard
+                    </a>
+                    <a href="{% url 'landpage' %}" 
+                       class="group px-8 py-4 bg-white hover:bg-gray-50 text-blue-600 font-bold rounded-xl border-2 border-blue-600 transition-all duration-300 transform hover:scale-105 hover:shadow-lg flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                        </svg>
+                        Página Inicial
+                    </a>
+                {% endif %}
+            </div>
+
+            <!-- Help Text -->
+            <div class="mt-10 pt-8 border-t border-gray-200">
+                <p class="text-sm text-gray-500 mb-2">
+                    Se você acredita que isso é um erro, entre em contato com o suporte.
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

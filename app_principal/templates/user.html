@@ -2,17 +2,29 @@
 
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js" defer></script>
-    <title>Painel do Usuário - Mupi</title>
-</head>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js" defer></script>
+        <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+
+        <script>
+            // Configurar HTMX para incluir CSRF token em requisições
+            document.body.addEventListener('htmx:configRequest', function(event) {
+                event.detail.headers['X-CSRFToken'] = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+            });
+        </script>
+        {% if is_teacher or is_student %}
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+        {% endif %}
+        <title>Painel do Usuário - Mupi</title>
+    </head>
 <body>
-  <div x-data="{ view: 'essays', logoutModal: false, sidebarOpen: false }" x-cloak>
+  <div x-data="{ view: '{% if is_teacher %}{% if search_query or status_filter %}evaluate{% else %}dashboard{% endif %}{% else %}dashboard{% endif %}', logoutModal: false, sidebarOpen: false, chartType: 'bar' }" x-cloak>
     <header class="bg-white shadow p-4 flex items-center justify-between">
-        <div class="flex items-center gap-3">
+         <div class="flex items-center gap-3">
             <button class="sm:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100" @click.stop="sidebarOpen = true" aria-label="Abrir menu">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -24,9 +36,9 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-3">
+         <div class="flex items-center gap-3">
             <span class="hidden sm:inline-block text-sm bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium">{% if is_student %}Aluno{% else %}Professor{% endif %}</span>
-            <button type="button" @click="logoutModal = true" class="text-red-600 hover:text-red-800 font-medium">Sair</button>
+            <button type="button" @click="logoutModal = true" class="text-red-600 hover:text-red-800 font-medium bg-red-200 pr-3 pl-3 pt-2 pb-2 rounded-lg mr-24 ml-16">Sair</button>
         </div>
     </header>
 
@@ -68,10 +80,14 @@
             </div>
             <nav class="space-y-3">
                 {% if is_student %}
+                    <button @click="view = 'dashboard'; sidebarOpen = false" :class="view === 'dashboard' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Dashboard</button>
                     <button @click="view = 'essays'; sidebarOpen = false" :class="view === 'essays' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Minhas Redações</button>
                     <button @click="view = 'submit'; sidebarOpen = false" :class="view === 'submit' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Enviar Redação</button>
+                    <a href="{% url 'messages' %}" @click="sidebarOpen = false" class="w-full text-left px-4 py-3 rounded-lg transition text-gray-700 hover:bg-gray-200 block">Mensagens</a>
                 {% else %}
+                    <button @click="view = 'dashboard'; sidebarOpen = false" :class="view === 'dashboard' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Dashboard</button>
                     <button @click="view = 'evaluate'; sidebarOpen = false" :class="view === 'evaluate' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Avaliar Redações</button>
+                    <a href="{% url 'messages' %}" @click="sidebarOpen = false" class="w-full text-left px-4 py-3 rounded-lg transition text-gray-700 hover:bg-gray-200 block">Mensagens</a>
                 {% endif %}
             </nav>
           </div>
@@ -83,10 +99,14 @@
             <h2 class="text-lg font-bold text-gray-900 mb-6">Menu</h2>
             <nav class="space-y-3">
                 {% if is_student %}
+                    <button @click="view = 'dashboard'" :class="view === 'dashboard' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Dashboard</button>
                     <button @click="view = 'essays'" :class="view === 'essays' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Minhas Redações</button>
                     <button @click="view = 'submit'" :class="view === 'submit' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Enviar Redação</button>
+                    <a href="{% url 'messages' %}" class="w-full text-left px-4 py-3 rounded-lg transition text-gray-700 hover:bg-gray-200 block">Mensagens</a>
                 {% else %}
+                    <button @click="view = 'dashboard'" :class="view === 'dashboard' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Dashboard</button>
                     <button @click="view = 'evaluate'" :class="view === 'evaluate' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Avaliar Redações</button>
+                    <a href="{% url 'messages' %}" class="w-full text-left px-4 py-3 rounded-lg transition text-gray-700 hover:bg-gray-200 block">Mensagens</a>
                 {% endif %}
             </nav>
         </aside>
@@ -103,51 +123,477 @@
                 </div>
             {% endif %}
 
-            <div class="bg-red-500 w-64">
-                <input type="text">
-            </div>
 
-            <!-- Student: View Essays -->
+            <!-- Student: Dashboard -->
             {% if is_student %}
-                <div x-show="view === 'essays'" x-transition class="max-w-6xl">
+                <!-- Dashboard com Gráfico -->
+                <div x-show="view === 'dashboard'" x-transition class="max-w-7xl" x-data="{ chartInitialized: false }" x-init="setTimeout(() => { if (!chartInitialized) { updateStudentChart('bar'); chartInitialized = true; } }, 500)">
+                    <h2 class="text-3xl font-bold text-gray-900 mb-8">Dashboard</h2>
+                    
+                    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-bold text-gray-900">Redações Enviadas</h3>
+                            <div class="flex gap-2 flex-wrap">
+                                <button 
+                                    @click="chartType = 'bar'; updateStudentChart('bar')"
+                                    :class="chartType === 'bar' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'"
+                                    class="px-4 py-2 rounded-lg text-sm font-medium transition"
+                                >
+                                    Gráfico de Barras
+                                </button>
+                                <button 
+                                    @click="chartType = 'pie'; updateStudentChart('pie')"
+                                    :class="chartType === 'pie' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'"
+                                    class="px-4 py-2 rounded-lg text-sm font-medium transition"
+                                >
+                                    Gráfico de Pizza
+                                </button>
+                                <button 
+                                    @click="chartType = 'line'; updateStudentChart('line')"
+                                    :class="chartType === 'line' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'"
+                                    class="px-4 py-2 rounded-lg text-sm font-medium transition"
+                                >
+                                    Gráfico de Linhas
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <p class="text-sm text-gray-600">Total de redações enviadas: <span class="font-bold text-blue-600">{{ total_essays|default:0 }}</span></p>
+                        </div>
+                        <div class="h-96">
+                            <canvas id="studentEssaysChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Student: View Essays -->
+                <div x-show="view === 'essays'" x-transition class="max-w-7xl" x-data="{ selectedEssay: null, viewModal: false }">
                     <h2 class="text-3xl font-bold text-gray-900 mb-8">Minhas Redações</h2>
                     
-                    {% if essays %}
-                        <div class="grid gap-6">
-                            {% for essay in essays %}
-                                <div class="bg-white rounded-lg shadow-md border-l-4 {% if essay.status == 'evaluated' %}border-green-500{% else %}border-blue-500{% endif %} p-4 sm:p-6 min-w-0 break-words">
-                                    <div class="flex justify-between items-start mb-4 flex-wrap">
-                                        <div class="min-w-0">
-                                            <h3 class="text-xl font-bold text-gray-900 break-words">{{ essay.title }}</h3>
-                                            <p class="text-sm text-gray-500 truncate sm:truncate-none">Enviada em {{ essay.created_at|date:'d/m/Y H:i' }}</p>
+                    <!-- Filtros de Busca -->
+                    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                        <form method="get" class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label for="search" class="block text-sm font-medium text-gray-700 mb-2">Buscar por Título</label>
+                                    <input 
+                                        type="text" 
+                                        id="search" 
+                                        name="search" 
+                                        value="{{ search_query }}"
+                                        placeholder="Digite o título da redação..."
+                                        class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        hx-get="{% url 'user_dashboard' %}"
+                                        hx-target="#essays-list"
+                                        hx-swap="innerHTML"
+                                        hx-trigger="keyup changed delay:500ms"
+                                        hx-include="[name='status']"
+                                    >
+                                </div>
+                                <div>
+                                    <label for="status" class="block text-sm font-medium text-gray-700 mb-2">Filtrar por Status</label>
+                                    <select 
+                                        id="status" 
+                                        name="status" 
+                                        class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        hx-get="{% url 'user_dashboard' %}"
+                                        hx-target="#essays-list"
+                                        hx-swap="innerHTML"
+                                        hx-trigger="change"
+                                        hx-include="[name='search']"
+                                    >
+                                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Todas</option>
+                                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pendentes</option>
+                                        <option value="evaluated" {% if status_filter == 'evaluated' %}selected{% endif %}>Avaliadas</option>
+                                        <option value="deleted" {% if status_filter == 'deleted' %}selected{% endif %}>Excluídas</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-end">
+                                    <button 
+                                        type="submit" 
+                                        class="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition"
+                                    >
+                                        Buscar
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div id="essays-list">
+                    {% if page_obj %}
+                        <div class="mb-4 text-sm text-gray-600">
+                            Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ page_obj.paginator.count }} redações
+                        </div>
+                        
+                        <!-- Cards para Mobile -->
+                        <div class="grid gap-4 sm:hidden">
+                            {% for essay in page_obj %}
+                                <div class="bg-white rounded-lg shadow-md border-l-4 {% if essay.status == 'evaluated' %}border-green-500{% elif essay.status == 'deleted' %}border-red-500{% else %}border-blue-500{% endif %} p-4">
+                                    <div class="flex justify-between items-start mb-3">
+                                        <h3 class="text-base font-bold text-gray-900 flex-1 pr-2">{{ essay.title }}</h3>
+                                        <div class="flex gap-2">
+                                            {% if essay.status != 'deleted' %}
+                                            <button 
+                                                @click="selectedEssay = {{ essay.id }}; viewModal = true"
+                                                class="flex-shrink-0 text-blue-600 hover:text-blue-800 p-1"
+                                                title="Visualizar avaliação"
+                                            >
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                                </svg>
+                                            </button>
+                                            {% else %}
+                                            <button 
+                                                disabled
+                                                class="flex-shrink-0 text-gray-400 cursor-not-allowed p-1"
+                                                title="Redação excluída - acesso bloqueado"
+                                            >
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                                                </svg>
+                                            </button>
+                                            {% endif %}
+                                            {% if essay.status != 'deleted' %}
+                                            <form action="{% url 'delete_essay' essay.id %}" method="post" class="inline" onsubmit="return confirm('Tem certeza que deseja excluir esta redação?');">
+                                                {% csrf_token %}
+                                                <button 
+                                                    type="submit"
+                                                    class="flex-shrink-0 text-red-600 hover:text-red-800 p-1"
+                                                    title="Excluir redação"
+                                                >
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                    </svg>
+                                                </button>
+                                            </form>
+                                            {% endif %}
                                         </div>
-                                        <span class="inline-block shrink-0 mt-2 sm:mt-0 px-4 py-2 rounded-full text-sm font-medium {% if essay.status == 'evaluated' %}bg-green-100 text-green-700{% elif essay.status == 'submitted' %}bg-blue-100 text-blue-700{% else %}bg-yellow-100 text-yellow-700{% endif %}">
-                                            {% if essay.status == 'evaluated' %}✓ Avaliada{% elif essay.status == 'submitted' %}Enviada{% else %}⏸ Pendente{% endif %}
-                                        </span>
                                     </div>
-                                    
-                                    <p class="text-gray-700 mb-4 line-clamp-3 break-words whitespace-normal">{{ essay.content }}</p>
-                                    
-                                    {% if essay.score %}
-                                        <div class="bg-gray-50 p-4 rounded-lg mb-4">
-                                            <div class="flex items-center justify-between mb-2">
-                                                <span class="font-semibold text-gray-700">Pontuação</span>
-                                                <span class="text-2xl font-bold text-blue-600">{{ essay.score }}/1000</span>
+                                    <div class="space-y-2 text-sm">
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-500">Data/Hora:</span>
+                                            <span class="text-gray-900 font-medium">{{ essay.created_at|date:'d/m/Y H:i' }}</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-500">Nota:</span>
+                                            {% if essay.score is not None %}
+                                                <span class="text-blue-600 font-bold">{{ essay.score }}/1000</span>
+                                            {% else %}
+                                                <span class="text-gray-400">-</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-gray-500">Status:</span>
+                                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium {% if essay.status == 'evaluated' %}bg-green-100 text-green-700{% elif essay.status == 'submitted' %}bg-blue-100 text-blue-700{% elif essay.status == 'deleted' %}bg-red-100 text-red-700{% else %}bg-yellow-100 text-yellow-700{% endif %}">
+                                            {% if essay.status == 'evaluated' %}✓ Avaliada{% elif essay.status == 'submitted' %}Enviada{% elif essay.status == 'deleted' %}🗑 Excluída{% else %}⏸ Pendente{% endif %}
+                                        </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Tabela para Desktop -->
+                        <div class="hidden sm:block bg-white rounded-lg shadow-md overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50 border-b border-gray-200">
+                                        <tr>
+                                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Título</th>
+                                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Data e Hora de Envio</th>
+                                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Nota</th>
+                                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
+                                            <th class="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        {% for essay in page_obj %}
+                                            <tr class="hover:bg-gray-50 transition-colors">
+                                                <td class="px-6 py-4">
+                                                    <div class="text-sm font-medium text-gray-900 max-w-xs truncate" title="{{ essay.title }}">
+                                                        {{ essay.title }}
+                                                    </div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="text-sm text-gray-600">
+                                                        {{ essay.created_at|date:'d/m/Y' }}
+                                                    </div>
+                                                    <div class="text-xs text-gray-500">
+                                                        {{ essay.created_at|date:'H:i' }}
+                                                    </div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    {% if essay.score is not None %}
+                                                        <span class="text-lg font-bold text-blue-600">{{ essay.score }}</span>
+                                                        <span class="text-sm text-gray-500">/1000</span>
+                                                    {% else %}
+                                                        <span class="text-sm text-gray-400">-</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium {% if essay.status == 'evaluated' %}bg-green-100 text-green-700{% elif essay.status == 'submitted' %}bg-blue-100 text-blue-700{% elif essay.status == 'deleted' %}bg-red-100 text-red-700{% else %}bg-yellow-100 text-yellow-700{% endif %}">
+                                                        {% if essay.status == 'evaluated' %}
+                                                            <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                                            </svg>
+                                                            Avaliada
+                                                        {% elif essay.status == 'submitted' %}
+                                                            <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V7z" clip-rule="evenodd"/>
+                                                            </svg>
+                                                            Enviada
+                                                        {% elif essay.status == 'deleted' %}
+                                                            <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                                            </svg>
+                                                            Excluída
+                                                        {% else %}
+                                                            <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                                                            </svg>
+                                                            Pendente
+                                                        {% endif %}
+                                                    </span>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-center">
+                                                    <div class="flex items-center justify-center gap-2">
+                                                        {% if essay.status != 'deleted' %}
+                                                        <button 
+                                                            @click="selectedEssay = {{ essay.id }}; viewModal = true"
+                                                            class="inline-flex items-center px-3 py-2 text-sm font-medium text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
+                                                            title="Visualizar avaliação"
+                                                        >
+                                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                                            </svg>
+                                                        </button>
+                                                        {% else %}
+                                                        <button 
+                                                            disabled
+                                                            class="inline-flex items-center px-3 py-2 text-sm font-medium text-gray-400 cursor-not-allowed rounded-lg"
+                                                            title="Redação excluída - acesso bloqueado"
+                                                        >
+                                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                                                            </svg>
+                                                        </button>
+                                                        {% endif %}
+                                                        {% if essay.status != 'deleted' %}
+                                                        <form action="{% url 'delete_essay' essay.id %}" method="post" class="inline" onsubmit="return confirm('Tem certeza que deseja excluir esta redação?');">
+                                                            {% csrf_token %}
+                                                            <button 
+                                                                type="submit"
+                                                                class="inline-flex items-center px-3 py-2 text-sm font-medium text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition-colors"
+                                                                title="Excluir redação"
+                                                            >
+                                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                                </svg>
+                                                            </button>
+                                                        </form>
+                                                        {% endif %}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Paginação -->
+                        {% if page_obj.has_other_pages %}
+                            <div class="bg-white rounded-lg shadow-md p-4 mt-6">
+                                <div class="flex items-center justify-between flex-wrap gap-4">
+                                    <div class="text-sm text-gray-700">
+                                        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                                    </div>
+                                    <div class="flex gap-2 flex-wrap">
+                                        {% if page_obj.has_previous %}
+                                            <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                                               class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition text-sm">
+                                                Primeira
+                                            </a>
+                                            <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                                               class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition text-sm">
+                                                Anterior
+                                            </a>
+                                        {% endif %}
+                                        
+                                        {% for num in page_obj.paginator.page_range %}
+                                            {% if page_obj.number == num %}
+                                                <span class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">{{ num }}</span>
+                                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                                <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                                                   class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition text-sm">
+                                                    {{ num }}
+                                                </a>
+                                            {% endif %}
+                                        {% endfor %}
+                                        
+                                        {% if page_obj.has_next %}
+                                            <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                                               class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition text-sm">
+                                                Próxima
+                                            </a>
+                                            <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                                               class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition text-sm">
+                                                Última
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                        <!-- Modal de Visualização -->
+                        <div
+                            x-show="viewModal"
+                            x-transition.opacity
+                            @keydown.escape.window="viewModal = false"
+                            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+                            style="display: none;"
+                            x-cloak
+                        >
+                            <div class="absolute inset-0" @click="viewModal = false"></div>
+                            
+                            <div class="bg-white rounded-lg shadow-xl w-full max-w-6xl mx-4 max-h-[90vh] relative z-10 flex flex-col" @click.away.stop>
+                                <!-- Header do Modal -->
+                                <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                                    <h3 class="text-2xl font-bold text-gray-900 min-w-0 flex-1 pr-4">
+                                        {% for essay in page_obj %}
+                                            <span x-show="selectedEssay === {{ essay.id }}" x-cloak class="block">{{ essay.title }}</span>
+                                        {% endfor %}
+                                    </h3>
+                                    <button
+                                        @click="viewModal = false"
+                                        class="text-gray-400 hover:text-gray-600 text-3xl leading-none flex-shrink-0"
+                                        aria-label="Fechar"
+                                    >
+                                        &times;
+                                    </button>
+                                </div>
+
+                                <!-- Conteúdo do Modal -->
+                                <div class="flex-1 overflow-y-auto p-6">
+                                    {% for essay in page_obj %}
+                                        <div x-show="selectedEssay === {{ essay.id }} && '{{ essay.status }}' !== 'deleted'" x-transition class="space-y-6">
+                                            {% if essay.status == 'deleted' %}
+                                                <div class="text-center py-12">
+                                                    <svg class="mx-auto h-12 w-12 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                                                    </svg>
+                                                    <h3 class="mt-2 text-lg font-medium text-gray-900">Acesso Bloqueado</h3>
+                                                    <p class="mt-1 text-sm text-gray-500">Esta redação foi excluída e não pode ser visualizada.</p>
+                                                </div>
+                                            {% else %}
+                                            <!-- Informações da Redação -->
+                                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-lg">
+                                                <div>
+                                                    <p class="text-xs text-gray-500 mb-1">Data de Envio</p>
+                                                    <p class="text-sm font-semibold text-gray-900">{{ essay.created_at|date:'d/m/Y H:i' }}</p>
+                                                </div>
+                                                {% if essay.score is not None %}
+                                                    <div>
+                                                        <p class="text-xs text-gray-500 mb-1">Nota</p>
+                                                        <p class="text-sm font-semibold text-blue-600">{{ essay.score }}/1000</p>
+                                                    </div>
+                                                {% endif %}
+                                                <div>
+                                                    <p class="text-xs text-gray-500 mb-1">Status</p>
+                                                    <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium {% if essay.status == 'evaluated' %}bg-green-100 text-green-700{% elif essay.status == 'submitted' %}bg-blue-100 text-blue-700{% else %}bg-yellow-100 text-yellow-700{% endif %}">
+                                                        {% if essay.status == 'evaluated' %}Avaliada{% elif essay.status == 'submitted' %}Enviada{% else %}Pendente{% endif %}
+                                                    </span>
+                                                </div>
                                             </div>
-                                            <div class="w-full bg-gray-300 rounded-full h-2 overflow-hidden">
-                                                <div class="bg-gradient-to-r from-blue-500 to-green-500 h-2 rounded-full transition-all duration-500 ease-out" role="progressbar" aria-valuenow="{{ essay.score|default:0 }}" aria-valuemin="0" aria-valuemax="1000" style="width: calc({{ essay.score|default:0 }}% / 10); max-width:100%;"></div>
+
+                                            <!-- Layout de duas colunas: Original e Corrigida -->
+                                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                                <!-- Redação Original -->
+                                                <div class="bg-white border-2 border-gray-200 rounded-lg p-6">
+                                                    <div class="flex items-center justify-between mb-4">
+                                                        <h4 class="text-lg font-bold text-gray-900">Sua Redação Enviada</h4>
+                                                        <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">Original</span>
+                                                    </div>
+                                                    <div class="prose max-w-none">
+                                                        <p class="text-gray-700 whitespace-pre-wrap leading-relaxed">{{ essay.content }}</p>
                                             </div>
+                                                </div>
+
+                                                <!-- Redação Corrigida / Avaliação -->
+                                                <div class="bg-white border-2 {% if essay.status == 'evaluated' %}border-green-300{% else %}border-gray-200{% endif %} rounded-lg p-6">
+                                                    <div class="flex items-center justify-between mb-4">
+                                                        <h4 class="text-lg font-bold text-gray-900">Avaliação da Redação</h4>
+                                                        {% if essay.status == 'evaluated' %}
+                                                            <span class="text-xs text-green-700 bg-green-100 px-2 py-1 rounded">Corrigida</span>
+                                                        {% else %}
+                                                            <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">Aguardando</span>
+                                                        {% endif %}
+                                                    </div>
+                                                    
+                                                    {% if essay.status == 'evaluated' %}
+                                                        {% if essay.score is not None %}
+                                                            <div class="mb-4 p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg border border-blue-200">
+                                                                <div class="flex items-center justify-between mb-2">
+                                                                    <span class="text-sm font-semibold text-gray-700">Pontuação Geral</span>
+                                                                    <span class="text-2xl font-bold text-blue-600">{{ essay.score }}</span>
+                                                                </div>
+                                                                <div class="w-full bg-gray-200 rounded-full h-3">
+                                                                    <div class="bg-gradient-to-r from-blue-500 to-green-500 h-3 rounded-full transition-all duration-500" style="width: calc({{ essay.score }}% / 10); max-width:100%;"></div>
+                                                                </div>
+                                                                <p class="text-xs text-gray-600 mt-2">Nota de 0 a 1000 pontos</p>
                                         </div>
                                     {% endif %}
                                     
                                     {% if essay.feedback %}
                                         <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
-                                            <h4 class="font-semibold text-blue-900 mb-2">Feedback do Professor</h4>
-                                            <p class="text-blue-800 whitespace-pre-wrap">{{ essay.feedback }}</p>
+                                                                <h5 class="font-semibold text-blue-900 mb-2">Feedback Detalhado</h5>
+                                                                <p class="text-blue-800 whitespace-pre-wrap leading-relaxed">{{ essay.feedback }}</p>
+                                                            </div>
+                                                        {% else %}
+                                                            <p class="text-gray-500 italic">Nenhum feedback adicional fornecido.</p>
+                                                        {% endif %}
+
+                                                        {% if essay.evaluated_by %}
+                                                            <div class="mt-4 pt-4 border-t border-gray-200">
+                                                                <p class="text-xs text-gray-500">
+                                                                    Avaliada por <span class="font-semibold">{{ essay.evaluated_by.get_full_name|default:essay.evaluated_by.username }}</span>
+                                                                    {% if essay.evaluated_at %}
+                                                                        em {{ essay.evaluated_at|date:'d/m/Y H:i' }}
+                                                                    {% endif %}
+                                                                </p>
+                                                            </div>
+                                                        {% endif %}
+                                                    {% else %}
+                                                        <div class="text-center py-12 text-gray-400">
+                                                            <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                                            </svg>
+                                                            <p class="text-lg font-medium">Aguardando avaliação</p>
+                                                            <p class="text-sm mt-2">Sua redação será avaliada em breve por um professor.</p>
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            {% endif %}
                                         </div>
-                                    {% endif %}
+                                    {% endfor %}
                                 </div>
-                            {% endfor %}
+
+                                <!-- Footer do Modal -->
+                                <div class="flex justify-end p-6 border-t border-gray-200">
+                                    <button
+                                        @click="viewModal = false"
+                                        class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+                                    >
+                                        Fechar
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     {% else %}
                         <div class="text-center py-12 bg-gray-50 rounded-lg">
@@ -201,45 +647,344 @@
                 </div>
             {% endif %}
 
-            <!-- Teacher: Evaluate Essays -->
+            <!-- Teacher: Dashboard -->
             {% if is_teacher %}
-                <div x-show="view === 'evaluate'" x-transition class="max-w-7xl">
+                <!-- Dashboard com Gráfico -->
+                <div x-show="view === 'dashboard'" x-transition class="max-w-7xl" x-data="{ chartInitialized: false }" x-init="setTimeout(() => { if (!chartInitialized) { updateChart('bar'); chartInitialized = true; } }, 500)">
+                    <h2 class="text-3xl font-bold text-gray-900 mb-8">Dashboard</h2>
+                    
+                    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-bold text-gray-900">Redações Corrigidas</h3>
+                            <div class="flex gap-2 flex-wrap">
+                                <button 
+                                    @click="chartType = 'bar'; updateChart('bar')"
+                                    :class="chartType === 'bar' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'"
+                                    class="px-4 py-2 rounded-lg text-sm font-medium transition"
+                                >
+                                    Gráfico de Barras
+                                </button>
+                                <button 
+                                    @click="chartType = 'pie'; updateChart('pie')"
+                                    :class="chartType === 'pie' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'"
+                                    class="px-4 py-2 rounded-lg text-sm font-medium transition"
+                                >
+                                    Gráfico de Pizza
+                                </button>
+                                <button 
+                                    @click="chartType = 'line'; updateChart('line')"
+                                    :class="chartType === 'line' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'"
+                                    class="px-4 py-2 rounded-lg text-sm font-medium transition"
+                                >
+                                    Gráfico de Linhas
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <p class="text-sm text-gray-600">Total de redações corrigidas: <span class="font-bold text-blue-600">{{ total_evaluated|default:0 }}</span></p>
+                        </div>
+                        <div class="h-96">
+                            <canvas id="essaysChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Teacher: Evaluate Essays -->
+                <div x-show="view === 'evaluate'" x-transition class="max-w-7xl" x-data="{ selectedEssay: null, viewModal: false }">
                     <h2 class="text-3xl font-bold text-gray-900 mb-8">Avaliar Redações dos Alunos</h2>
                     
-                    {% if essays %}
-                        <div class="space-y-6">
-                            {% for essay in essays %}
-                                <div class="bg-white rounded-lg shadow-md border-l-4 border-orange-500 p-4 sm:p-8 min-w-0 break-words" x-data="{ expanded: false }">
-                                    <div class="flex justify-between items-start mb-4 flex-wrap">
-                                        <div class="min-w-0">
-                                            <h3 class="text-xl font-bold text-gray-900 break-words">{{ essay.title }}</h3>
-                                            <p class="text-sm text-gray-500 truncate sm:truncate-none">
-                                                <strong>Aluno:</strong> {{ essay.student.get_full_name|default:essay.student.username }} 
-                                                | <strong>Enviada em:</strong> {{ essay.created_at|date:'d/m/Y H:i' }}
-                                            </p>
-                                        </div>
-                                        <span class="inline-block shrink-0 mt-2 sm:mt-0 px-4 py-2 rounded-full text-sm font-medium {% if essay.status == 'evaluated' %}bg-green-100 text-green-700{% else %}bg-orange-100 text-orange-700{% endif %}">
-                                            {% if essay.status == 'evaluated' %}✓ Avaliada{% else %}⏳ Pendente{% endif %}
-                                        </span>
-                                    </div>
-
-                                    <!-- Essay Preview -->
-                                    <button @click="expanded = !expanded" class="w-full text-left mb-4 p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition">
-                                        <p class="font-semibold text-gray-900 mb-2">{{ essay.content|truncatewords:30 }}</p>
-                                        <p class="text-sm text-gray-600" x-text="expanded ? 'Ocultar redação completa' : 'Ver redação completa'"></p>
+                    <!-- Filtros de Busca -->
+                    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                        <form method="get" class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label for="search" class="block text-sm font-medium text-gray-700 mb-2">Buscar por Título</label>
+                                    <input 
+                                        type="text" 
+                                        id="search-teacher" 
+                                        name="search" 
+                                        value="{{ search_query }}"
+                                        placeholder="Digite o título da redação..."
+                                        class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        hx-get="{% url 'user_dashboard' %}"
+                                        hx-target="#teacher-essays-list"
+                                        hx-swap="innerHTML"
+                                        hx-trigger="keyup changed delay:500ms"
+                                        hx-include="[name='status']"
+                                    >
+                                </div>
+                                <div>
+                                    <label for="status" class="block text-sm font-medium text-gray-700 mb-2">Filtrar por Status</label>
+                                    <select 
+                                        id="status-teacher" 
+                                        name="status" 
+                                        class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        hx-get="{% url 'user_dashboard' %}"
+                                        hx-target="#teacher-essays-list"
+                                        hx-swap="innerHTML"
+                                        hx-trigger="change"
+                                        hx-include="[name='search']"
+                                    >
+                                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pendentes</option>
+                                        <option value="evaluated" {% if status_filter == 'evaluated' %}selected{% endif %}>Avaliadas</option>
+                                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Todas</option>
+                                        <option value="deleted" {% if status_filter == 'deleted' %}selected{% endif %}>Excluídas</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-end">
+                                    <button 
+                                        type="submit" 
+                                        class="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition"
+                                    >
+                                        Buscar
                                     </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div id="teacher-essays-list">
+                    {% if page_obj %}
+                        <div class="mb-4 text-sm text-gray-600">
+                            Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ page_obj.paginator.count }} redações
+                        </div>
+                        
+                        <!-- Tabela de Redações -->
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50 border-b border-gray-200">
+                                        <tr>
+                                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Título</th>
+                                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Aluno</th>
+                                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Hora de Envio</th>
+                                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Status</th>
+                                            <th class="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        {% for essay in page_obj %}
+                                            <tr class="hover:bg-gray-50 transition-colors">
+                                                <td class="px-6 py-4">
+                                                    <div class="text-sm font-medium text-gray-900 max-w-xs truncate" title="{{ essay.title }}">
+                                                        {{ essay.title }}
+                                                    </div>
+                                                </td>
+                                                <td class="px-6 py-4">
+                                                    <div class="text-sm text-gray-900">
+                                                        {{ essay.student.get_full_name|default:essay.student.username }}
+                                                    </div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="text-sm text-gray-600">
+                                                        {{ essay.created_at|date:'d/m/Y' }}
+                                                    </div>
+                                                    <div class="text-xs text-gray-500">
+                                                        {{ essay.created_at|date:'H:i' }}
+                                        </div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium {% if essay.status == 'evaluated' %}bg-green-100 text-green-700{% elif essay.status == 'deleted' %}bg-red-100 text-red-700{% else %}bg-orange-100 text-orange-700{% endif %}">
+                                                        {% if essay.status == 'evaluated' %}
+                                                            <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                                            </svg>
+                                                            Avaliada
+                                                        {% elif essay.status == 'deleted' %}
+                                                            <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                                                <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                                            </svg>
+                                                            Excluída
+                                                        {% else %}
+                                                            <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                                                            </svg>
+                                                            Pendente
+                                                        {% endif %}
+                                        </span>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-center">
+                                                    <div class="flex items-center justify-center gap-2">
+                                                        <button 
+                                                            @click="selectedEssay = {{ essay.id }}; viewModal = true"
+                                                            class="inline-flex items-center px-3 py-2 text-sm font-medium text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
+                                                            title="Abrir para correção"
+                                                        >
+                                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                                            </svg>
+                                                        </button>
+                                                        {% if essay.status != 'deleted' %}
+                                                        <form action="{% url 'delete_essay' essay.id %}" method="post" class="inline" onsubmit="return confirm('Tem certeza que deseja excluir esta redação?');">
+                                                            {% csrf_token %}
+                                                            <button 
+                                                                type="submit"
+                                                                class="inline-flex items-center px-3 py-2 text-sm font-medium text-red-600 hover:text-red-800 hover:bg-red-50 rounded-lg transition-colors"
+                                                                title="Excluir redação"
+                                                            >
+                                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                                </svg>
+                                                            </button>
+                                                        </form>
+                                                        {% endif %}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
 
-                                    <div x-show="expanded" x-transition class="bg-gray-50 p-6 rounded-lg mb-6 max-h-96 overflow-y-auto border border-gray-200">
-                                        <h4 class="font-semibold text-gray-900 mb-3">Redação Completa</h4>
-                                        <p class="text-gray-700 whitespace-pre-wrap">{{ essay.content }}</p>
+                        <!-- Paginação -->
+                        {% if page_obj.has_other_pages %}
+                            <div class="bg-white rounded-lg shadow-md p-4 mt-6">
+                                <div class="flex items-center justify-between flex-wrap gap-4">
+                                    <div class="text-sm text-gray-700">
+                                        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                                    </div>
+                                    <div class="flex gap-2 flex-wrap">
+                                        {% if page_obj.has_previous %}
+                                            <a href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                                               class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition text-sm">
+                                                Primeira
+                                            </a>
+                                            <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                                               class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition text-sm">
+                                                Anterior
+                                            </a>
+                                        {% endif %}
+                                        
+                                        {% for num in page_obj.paginator.page_range %}
+                                            {% if page_obj.number == num %}
+                                                <span class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">{{ num }}</span>
+                                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                                <a href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                                                   class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition text-sm">
+                                                    {{ num }}
+                                                </a>
+                                            {% endif %}
+                                        {% endfor %}
+                                        
+                                        {% if page_obj.has_next %}
+                                            <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                                               class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition text-sm">
+                                                Próxima
+                                            </a>
+                                            <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}" 
+                                               class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition text-sm">
+                                                Última
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-12 bg-gray-50 rounded-lg">
+                            <p class="text-gray-500 text-lg">Nenhuma redação encontrada</p>
+                        </div>
+                    {% endif %}
+
+                    <!-- Modal de Correção -->
+                        <div
+                            x-show="viewModal"
+                            x-transition.opacity
+                            @keydown.escape.window="viewModal = false"
+                            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+                            style="display: none;"
+                            x-cloak
+                        >
+                            <div class="absolute inset-0" @click="viewModal = false"></div>
+                            
+                            <div class="bg-white rounded-lg shadow-xl w-full max-w-7xl mx-4 max-h-[95vh] relative z-10 flex flex-col" @click.away.stop>
+                                <!-- Header do Modal -->
+                                <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                                    <h3 class="text-2xl font-bold text-gray-900 min-w-0 flex-1 pr-4">
+                                        {% for essay in essays %}
+                                            <span x-show="selectedEssay === {{ essay.id }}" x-cloak class="block">{{ essay.title }}</span>
+                                        {% endfor %}
+                                    </h3>
+                                    <button
+                                        @click="viewModal = false"
+                                        class="text-gray-400 hover:text-gray-600 text-3xl leading-none flex-shrink-0"
+                                        aria-label="Fechar"
+                                    >
+                                        &times;
+                                    </button>
+                                </div>
+
+                                <!-- Conteúdo do Modal -->
+                                <div class="flex-1 overflow-y-auto p-6">
+                                    {% for essay in essays %}
+                                        <div x-show="selectedEssay === {{ essay.id }} && '{{ essay.status }}' !== 'deleted'" x-transition>
+                                            {% if essay.status == 'deleted' %}
+                                                <div class="text-center py-12">
+                                                    <svg class="mx-auto h-12 w-12 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                                                    </svg>
+                                                    <h3 class="mt-2 text-lg font-medium text-gray-900">Acesso Bloqueado</h3>
+                                                    <p class="mt-1 text-sm text-gray-500">Esta redação foi excluída e não pode ser visualizada ou avaliada.</p>
+                                                </div>
+                                            {% else %}
+                                            <!-- Informações da Redação -->
+                                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-lg mb-6">
+                                                <div>
+                                                    <p class="text-xs text-gray-500 mb-1">Aluno</p>
+                                                    <p class="text-sm font-semibold text-gray-900">{{ essay.student.get_full_name|default:essay.student.username }}</p>
+                                                </div>
+                                                <div>
+                                                    <p class="text-xs text-gray-500 mb-1">Data de Envio</p>
+                                                    <p class="text-sm font-semibold text-gray-900">{{ essay.created_at|date:'d/m/Y H:i' }}</p>
+                                                </div>
+                                                <div>
+                                                    <p class="text-xs text-gray-500 mb-1">Status</p>
+                                                    <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium {% if essay.status == 'evaluated' %}bg-green-100 text-green-700{% else %}bg-orange-100 text-orange-700{% endif %}">
+                                                        {% if essay.status == 'evaluated' %}Avaliada{% else %}Pendente{% endif %}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Layout de duas colunas: Original e Edição -->
+                                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                                                <!-- Redação Original (Bloqueada) -->
+                                                <div class="bg-white border-2 border-gray-300 rounded-lg p-6">
+                                                    <div class="flex items-center justify-between mb-4">
+                                                        <h4 class="text-lg font-bold text-gray-900">Redação Original</h4>
+                                                        <span class="text-xs text-gray-500 bg-gray-200 px-2 py-1 rounded">Somente Leitura</span>
+                                                    </div>
+                                                    <div class="prose max-w-none">
+                                                        <textarea 
+                                                            readonly 
+                                                            class="w-full h-96 px-4 py-3 rounded-lg border border-gray-300 bg-gray-50 text-gray-700 resize-none"
+                                                            disabled
+                                                        >{{ essay.content }}</textarea>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Redação para Edição -->
+                                                <div class="bg-white border-2 border-blue-300 rounded-lg p-6">
+                                                    <div class="flex items-center justify-between mb-4">
+                                                        <h4 class="text-lg font-bold text-gray-900">Redação Corrigida</h4>
+                                                        <span class="text-xs text-blue-700 bg-blue-100 px-2 py-1 rounded">Editável</span>
+                                                    </div>
+                                                    <textarea 
+                                                        id="corrected-{{ essay.id }}"
+                                                        class="w-full h-96 px-4 py-3 rounded-lg border border-blue-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                                                        placeholder="Digite aqui a versão corrigida da redação..."
+                                                    >{% if essay.corrected_content %}{{ essay.corrected_content }}{% else %}{{ essay.content }}{% endif %}</textarea>
+                                                </div>
                                     </div>
 
-                                    <!-- Evaluation Form (only if not evaluated) -->
+                                            <!-- Formulário de Avaliação -->
                                     {% if essay.status != 'evaluated' %}
-                                        <form action="{% url 'evaluate_essay' essay.id %}" method="post" class="bg-blue-50 p-6 rounded-lg border border-blue-200">
-                                            {% csrf_token %}
-                                            
+                                                <div class="bg-blue-50 p-6 rounded-lg border border-blue-200">
                                             <h4 class="font-semibold text-gray-900 mb-4">Avaliar Redação</h4>
+
+                                                    <form id="evaluate-form-{{ essay.id }}" action="{% url 'evaluate_essay' essay.id %}" method="post">
+                                                        {% csrf_token %}
 
                                             <div class="mb-6">
                                                 <label for="score-{{ essay.id }}" class="block text-sm font-medium text-gray-700 mb-3">
@@ -264,51 +1009,384 @@
                                                 </label>
                                                 <textarea id="feedback-{{ essay.id }}" name="feedback" rows="5" 
                                                     class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical"
-                                                    placeholder="Adicione comentários construtivos para o aluno..."></textarea>
+                                                                placeholder="Adicione comentários construtivos para o aluno...">{% if essay.feedback %}{{ essay.feedback }}{% endif %}</textarea>
                                             </div>
 
-                                            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition">
+                                                        <!-- Incluir corrected_content no formulário -->
+                                                        <input type="hidden" name="corrected_content" id="hidden-corrected-{{ essay.id }}">
+
+                                                        <button 
+                                                            type="submit"
+                                                            onclick="document.getElementById('hidden-corrected-{{ essay.id }}').value = document.getElementById('corrected-{{ essay.id }}').value; return true;"
+                                                            class="w-full bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition"
+                                                        >
                                                 ✓ Salvar Avaliação
                                             </button>
                                         </form>
-                                    {% else %}
-                                        <!-- Show evaluated essay info -->
-                                        <div class="bg-green-50 p-6 rounded-lg border border-green-200">
-                                            <h4 class="font-semibold text-green-900 mb-4">Avaliação Concluída</h4>
-                                            
-                                            <div class="mb-4">
-                                                <div class="flex items-center justify-between mb-2">
-                                                    <span class="font-semibold text-gray-700">Pontuação</span>
-                                                    <span class="text-2xl font-bold text-green-600">{{ essay.score }}/1000</span>
                                                 </div>
-                                                <div class="w-full bg-gray-300 rounded-full h-2 overflow-hidden">
-                                                    <div class="bg-gradient-to-r from-blue-500 to-green-500 h-2 rounded-full transition-all duration-500 ease-out" role="progressbar" aria-valuenow="{{ essay.score|default:0 }}" aria-valuemin="0" aria-valuemax="1000" style="width: calc({{ essay.score|default:0 }}% / 10); max-width:100%;"></div>
+                                    {% else %}
+                                                <!-- Formulário para atualizar avaliação já concluída -->
+                                        <div class="bg-green-50 p-6 rounded-lg border border-green-200">
+                                            <h4 class="font-semibold text-green-900 mb-4">Atualizar Avaliação</h4>
+
+                                                    <form id="update-form-{{ essay.id }}" action="{% url 'evaluate_essay' essay.id %}" method="post">
+                                                        {% csrf_token %}
+
+                                            <div class="mb-6">
+                                                <label for="score-update-{{ essay.id }}" class="block text-sm font-medium text-gray-700 mb-3">
+                                                    Pontuação (0-1000)
+                                                </label>
+                                                <input type="range" id="score-update-{{ essay.id }}" name="score" min="0" max="1000" value="{{ essay.score|default:500 }}" 
+                                                    @input="$el.nextElementSibling.textContent = $el.value + ' pontos'"
+                                                    x-init="$el.nextElementSibling.textContent = '{{ essay.score|default:500 }} pontos'"
+                                                    class="w-full h-2 bg-gray-300 rounded-lg appearance-none cursor-pointer">
+                                                <div class="text-lg font-bold text-blue-600 mt-2">{{ essay.score|default:500 }} pontos</div>
+                                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3 text-xs text-gray-600">
+                                                    <div>0 - Péssimo</div>
+                                                    <div>250 - Ruim</div>
+                                                    <div>500 - Médio</div>
+                                                    <div>750 - Bom</div>
+                                                    <div>1000 - Excelente</div>
                                                 </div>
                                             </div>
 
-                                            {% if essay.feedback %}
-                                                <div class="bg-white p-4 rounded border border-green-300 mb-3">
-                                                    <p class="text-sm text-gray-700 whitespace-pre-wrap">{{ essay.feedback }}</p>
-                                                </div>
-                                            {% endif %}
+                                            <div class="mb-6">
+                                                <label for="feedback-update-{{ essay.id }}" class="block text-sm font-medium text-gray-700 mb-2">
+                                                    Feedback (opcional)
+                                                </label>
+                                                <textarea id="feedback-update-{{ essay.id }}" name="feedback" rows="5" 
+                                                    class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-vertical"
+                                                    placeholder="Adicione comentários construtivos para o aluno...">{% if essay.feedback %}{{ essay.feedback }}{% endif %}</textarea>
+                                            </div>
 
-                                            <p class="text-sm text-green-700">
-                                                Avaliada por {{ essay.evaluated_by.get_full_name|default:essay.evaluated_by.username }} em {{ essay.evaluated_at|date:'d/m/Y H:i' }}
-                                            </p>
+                                                        <!-- Incluir corrected_content no formulário -->
+                                                        <input type="hidden" name="corrected_content" id="hidden-corrected-update-{{ essay.id }}">
+
+                                                        <button 
+                                                            type="submit"
+                                                            onclick="document.getElementById('hidden-corrected-update-{{ essay.id }}').value = document.getElementById('corrected-{{ essay.id }}').value; return true;"
+                                                            class="w-full bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition"
+                                                        >
+                                                ✓ Salvar Alterações
+                                            </button>
+                                        </form>
+
+                                            <div class="mt-4 pt-4 border-t border-green-300">
+                                                <p class="text-sm text-green-700">
+                                                    Avaliada em {{ essay.evaluated_at|date:'d/m/Y H:i' }}
+                                                </p>
+                                            </div>
                                         </div>
                                     {% endif %}
+                                            {% endif %}
                                 </div>
                             {% endfor %}
+                                </div>
+
+                                <!-- Footer do Modal -->
+                                <div class="flex justify-end p-6 border-t border-gray-200">
+                                    <button
+                                        @click="viewModal = false"
+                                        class="px-6 py-2 bg-gray-300 hover:bg-gray-400 text-gray-900 rounded-lg font-medium transition-colors"
+                                    >
+                                        Fechar
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                    {% else %}
-                        <div class="text-center py-12 bg-gray-50 rounded-lg">
-                            <p class="text-gray-500 text-lg">Nenhuma redação para avaliar no momento</p>
-                        </div>
-                    {% endif %}
                 </div>
             {% endif %}
         </main>
     </div>
   </div>
+
+  {% if is_teacher %}
+  <script>
+    window.essaysChart = null;
+    window.chartLabels = {{ chart_labels|safe }};
+    window.chartData = {{ chart_data|safe }};
+    
+    window.updateChart = function(type) {
+      const ctx = document.getElementById('essaysChart');
+      if (!ctx) return;
+      
+      if (window.essaysChart) {
+        window.essaysChart.destroy();
+      }
+      
+      // Criar gradiente para gráfico de linhas
+      let gradient = null;
+      if (type === 'line') {
+        gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(59, 130, 246, 0.4)');
+        gradient.addColorStop(0.5, 'rgba(59, 130, 246, 0.1)');
+        gradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+      }
+      
+      const config = {
+        type: type,
+        data: {
+          labels: window.chartLabels,
+          datasets: [{
+            label: 'Redações Corrigidas',
+            data: window.chartData,
+            backgroundColor: type === 'pie' ? [
+              'rgba(59, 130, 246, 0.8)',
+              'rgba(16, 185, 129, 0.8)',
+              'rgba(251, 191, 36, 0.8)',
+              'rgba(239, 68, 68, 0.8)',
+              'rgba(139, 92, 246, 0.8)',
+              'rgba(236, 72, 153, 0.8)',
+            ] : type === 'line' ? gradient : 'rgba(59, 130, 246, 0.8)',
+            borderColor: type === 'pie' ? [
+              'rgba(59, 130, 246, 1)',
+              'rgba(16, 185, 129, 1)',
+              'rgba(251, 191, 36, 1)',
+              'rgba(239, 68, 68, 1)',
+              'rgba(139, 92, 246, 1)',
+              'rgba(236, 72, 153, 1)',
+            ] : 'rgba(59, 130, 246, 1)',
+            borderWidth: type === 'line' ? 3 : 2,
+            fill: type === 'line' ? true : false,
+            tension: type === 'line' ? 0.4 : 0,
+            pointRadius: type === 'line' ? 4 : 0,
+            pointHoverRadius: type === 'line' ? 6 : 0,
+            pointBackgroundColor: type === 'line' ? 'rgba(59, 130, 246, 1)' : undefined,
+            pointBorderColor: type === 'line' ? '#fff' : undefined,
+            pointBorderWidth: type === 'line' ? 2 : 0,
+            pointHoverBackgroundColor: type === 'line' ? 'rgba(59, 130, 246, 1)' : undefined,
+            pointHoverBorderColor: type === 'line' ? '#fff' : undefined,
+            pointHoverBorderWidth: type === 'line' ? 3 : 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {
+            duration: type === 'line' ? 2000 : 1000,
+            easing: type === 'line' ? 'easeInOutQuart' : 'easeInOutQuart'
+          },
+          interaction: {
+            intersect: false,
+            mode: 'index'
+          },
+          scales: type === 'bar' ? {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1
+              },
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)'
+              }
+            },
+            x: {
+              grid: {
+                display: false
+              }
+            }
+          } : type === 'line' ? {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1
+              },
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)',
+                drawBorder: false
+              }
+            },
+            x: {
+              grid: {
+                display: false,
+                drawBorder: false
+              },
+              ticks: {
+                maxRotation: 45,
+                minRotation: 45
+              }
+            }
+          } : {},
+          plugins: {
+            legend: {
+              display: type === 'pie' || type === 'line',
+              position: type === 'pie' ? 'right' : 'top'
+            },
+            title: {
+              display: true,
+              text: 'Redações Corrigidas por Dia (Últimos 30 dias)'
+            },
+            tooltip: {
+              backgroundColor: 'rgba(0, 0, 0, 0.8)',
+              padding: 12,
+              titleFont: {
+                size: 14,
+                weight: 'bold'
+              },
+              bodyFont: {
+                size: 13
+              },
+              borderColor: type === 'line' ? 'rgba(59, 130, 246, 0.5)' : undefined,
+              borderWidth: type === 'line' ? 1 : 0,
+              displayColors: true,
+              callbacks: type === 'line' ? {
+                label: function(context) {
+                  return 'Redações: ' + context.parsed.y;
+                }
+              } : undefined
+            }
+          }
+        }
+      };
+      
+      window.essaysChart = new Chart(ctx, config);
+    };
+  </script>
+  {% endif %}
+
+  {% if is_student %}
+  <script>
+    window.studentEssaysChart = null;
+    window.studentChartLabels = {{ chart_labels|safe }};
+    window.studentChartData = {{ chart_data|safe }};
+    
+    window.updateStudentChart = function(type) {
+      const ctx = document.getElementById('studentEssaysChart');
+      if (!ctx) return;
+      
+      if (window.studentEssaysChart) {
+        window.studentEssaysChart.destroy();
+      }
+      
+      // Criar gradiente para gráfico de linhas
+      let gradient = null;
+      if (type === 'line') {
+        gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(59, 130, 246, 0.4)');
+        gradient.addColorStop(0.5, 'rgba(59, 130, 246, 0.1)');
+        gradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+      }
+      
+      const config = {
+        type: type,
+        data: {
+          labels: window.studentChartLabels,
+          datasets: [{
+            label: 'Redações Enviadas',
+            data: window.studentChartData,
+            backgroundColor: type === 'pie' ? [
+              'rgba(59, 130, 246, 0.8)',
+              'rgba(16, 185, 129, 0.8)',
+              'rgba(251, 191, 36, 0.8)',
+              'rgba(239, 68, 68, 0.8)',
+              'rgba(139, 92, 246, 0.8)',
+              'rgba(236, 72, 153, 0.8)',
+            ] : type === 'line' ? gradient : 'rgba(59, 130, 246, 0.8)',
+            borderColor: type === 'pie' ? [
+              'rgba(59, 130, 246, 1)',
+              'rgba(16, 185, 129, 1)',
+              'rgba(251, 191, 36, 1)',
+              'rgba(239, 68, 68, 1)',
+              'rgba(139, 92, 246, 1)',
+              'rgba(236, 72, 153, 1)',
+            ] : 'rgba(59, 130, 246, 1)',
+            borderWidth: type === 'line' ? 3 : 2,
+            fill: type === 'line' ? true : false,
+            tension: type === 'line' ? 0.4 : 0,
+            pointRadius: type === 'line' ? 4 : 0,
+            pointHoverRadius: type === 'line' ? 6 : 0,
+            pointBackgroundColor: type === 'line' ? 'rgba(59, 130, 246, 1)' : undefined,
+            pointBorderColor: type === 'line' ? '#fff' : undefined,
+            pointBorderWidth: type === 'line' ? 2 : 0,
+            pointHoverBackgroundColor: type === 'line' ? 'rgba(59, 130, 246, 1)' : undefined,
+            pointHoverBorderColor: type === 'line' ? '#fff' : undefined,
+            pointHoverBorderWidth: type === 'line' ? 3 : 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: {
+            duration: type === 'line' ? 2000 : 1000,
+            easing: type === 'line' ? 'easeInOutQuart' : 'easeInOutQuart'
+          },
+          interaction: {
+            intersect: false,
+            mode: 'index'
+          },
+          scales: type === 'bar' ? {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1
+              },
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)'
+              }
+            },
+            x: {
+              grid: {
+                display: false
+              }
+            }
+          } : type === 'line' ? {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1
+              },
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)',
+                drawBorder: false
+              }
+            },
+            x: {
+              grid: {
+                display: false,
+                drawBorder: false
+              },
+              ticks: {
+                maxRotation: 45,
+                minRotation: 45
+              }
+            }
+          } : {},
+          plugins: {
+            legend: {
+              display: type === 'pie' || type === 'line',
+              position: type === 'pie' ? 'right' : 'top'
+            },
+            title: {
+              display: true,
+              text: 'Redações Enviadas por Dia (Últimos 30 dias)'
+            },
+            tooltip: {
+              backgroundColor: 'rgba(0, 0, 0, 0.8)',
+              padding: 12,
+              titleFont: {
+                size: 14,
+                weight: 'bold'
+              },
+              bodyFont: {
+                size: 13
+              },
+              borderColor: type === 'line' ? 'rgba(59, 130, 246, 0.5)' : undefined,
+              borderWidth: type === 'line' ? 1 : 0,
+              displayColors: true,
+              callbacks: type === 'line' ? {
+                label: function(context) {
+                  return 'Redações: ' + context.parsed.y;
+                }
+              } : undefined
+            }
+          }
+        }
+      };
+      
+      window.studentEssaysChart = new Chart(ctx, config);
+    };
+  </script>
+  {% endif %}
 </body>
 </html>
+

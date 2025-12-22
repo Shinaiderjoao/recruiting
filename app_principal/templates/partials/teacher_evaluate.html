@@ -1,0 +1,20 @@
+<div x-show="view === 'evaluate'" x-transition class="max-w-7xl" x-data="{ selectedEssay: null, viewModal: false }">
+    <h2 class="text-3xl font-bold text-gray-900 mb-8">Avaliar Redações dos Alunos</h2>
+    
+    {% include 'partials/essay_filters.html' %}
+    
+    {% if page_obj %}
+        <div class="mb-4 text-sm text-gray-600">
+            Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ page_obj.paginator.count }} redações
+        </div>
+        
+        {% include 'partials/essay_table.html' %}
+        {% include 'partials/pagination.html' %}
+        {% include 'partials/teacher_evaluate_modal.html' %}
+    {% else %}
+        <div class="text-center py-12 bg-gray-50 rounded-lg">
+            <p class="text-gray-500 text-lg">Nenhuma redação encontrada</p>
+        </div>
+    {% endif %}
+</div>
+

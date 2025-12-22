@@ -1,0 +1,296 @@
+{% if is_teacher %}
+<script>
+    window.essaysChart = null;
+    window.chartLabels = {{ chart_labels|safe }};
+    window.chartData = {{ chart_data|safe }};
+    
+    window.updateChart = function(type) {
+        const ctx = document.getElementById('essaysChart');
+        if (!ctx) return;
+        
+        if (window.essaysChart) {
+            window.essaysChart.destroy();
+        }
+        
+        // Criar gradiente para gráfico de linhas
+        let gradient = null;
+        if (type === 'line') {
+            gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(59, 130, 246, 0.4)');
+            gradient.addColorStop(0.5, 'rgba(59, 130, 246, 0.1)');
+            gradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        }
+        
+        const config = {
+            type: type,
+            data: {
+                labels: window.chartLabels,
+                datasets: [{
+                    label: 'Redações Corrigidas',
+                    data: window.chartData,
+                    backgroundColor: type === 'pie' ? [
+                        'rgba(59, 130, 246, 0.8)',
+                        'rgba(16, 185, 129, 0.8)',
+                        'rgba(251, 191, 36, 0.8)',
+                        'rgba(239, 68, 68, 0.8)',
+                        'rgba(139, 92, 246, 0.8)',
+                        'rgba(236, 72, 153, 0.8)',
+                    ] : type === 'line' ? gradient : 'rgba(59, 130, 246, 0.8)',
+                    borderColor: type === 'pie' ? [
+                        'rgba(59, 130, 246, 1)',
+                        'rgba(16, 185, 129, 1)',
+                        'rgba(251, 191, 36, 1)',
+                        'rgba(239, 68, 68, 1)',
+                        'rgba(139, 92, 246, 1)',
+                        'rgba(236, 72, 153, 1)',
+                    ] : 'rgba(59, 130, 246, 1)',
+                    borderWidth: type === 'line' ? 3 : 2,
+                    fill: type === 'line' ? true : false,
+                    tension: type === 'line' ? 0.4 : 0,
+                    pointRadius: type === 'line' ? 4 : 0,
+                    pointHoverRadius: type === 'line' ? 6 : 0,
+                    pointBackgroundColor: type === 'line' ? 'rgba(59, 130, 246, 1)' : undefined,
+                    pointBorderColor: type === 'line' ? '#fff' : undefined,
+                    pointBorderWidth: type === 'line' ? 2 : 0,
+                    pointHoverBackgroundColor: type === 'line' ? 'rgba(59, 130, 246, 1)' : undefined,
+                    pointHoverBorderColor: type === 'line' ? '#fff' : undefined,
+                    pointHoverBorderWidth: type === 'line' ? 3 : 0,
+                    shadowOffsetX: type === 'line' ? 0 : 0,
+                    shadowOffsetY: type === 'line' ? 2 : 0,
+                    shadowBlur: type === 'line' ? 4 : 0,
+                    shadowColor: type === 'line' ? 'rgba(59, 130, 246, 0.3)' : undefined
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: type === 'line' ? 2000 : 1000,
+                    easing: type === 'line' ? 'easeInOutQuart' : 'easeInOutQuart'
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                scales: type === 'bar' ? {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                } : type === 'line' ? {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)',
+                            drawBorder: false
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                } : {},
+                plugins: {
+                    legend: {
+                        display: type === 'pie' || type === 'line',
+                        position: type === 'pie' ? 'right' : 'top'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Redações Corrigidas por Dia (Últimos 30 dias)'
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        titleFont: {
+                            size: 14,
+                            weight: 'bold'
+                        },
+                        bodyFont: {
+                            size: 13
+                        },
+                        borderColor: type === 'line' ? 'rgba(59, 130, 246, 0.5)' : undefined,
+                        borderWidth: type === 'line' ? 1 : 0,
+                        displayColors: true,
+                        callbacks: type === 'line' ? {
+                            label: function(context) {
+                                return 'Redações: ' + context.parsed.y;
+                            }
+                        } : undefined
+                    }
+                }
+            }
+        };
+        
+        window.essaysChart = new Chart(ctx, config);
+    };
+</script>
+{% endif %}
+
+{% if is_student %}
+<script>
+    window.studentEssaysChart = null;
+    window.studentChartLabels = {{ chart_labels|safe }};
+    window.studentChartData = {{ chart_data|safe }};
+    
+    window.updateStudentChart = function(type) {
+        const ctx = document.getElementById('studentEssaysChart');
+        if (!ctx) return;
+        
+        if (window.studentEssaysChart) {
+            window.studentEssaysChart.destroy();
+        }
+        
+        // Criar gradiente para gráfico de linhas
+        let gradient = null;
+        if (type === 'line') {
+            gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(59, 130, 246, 0.4)');
+            gradient.addColorStop(0.5, 'rgba(59, 130, 246, 0.1)');
+            gradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        }
+        
+        const config = {
+            type: type,
+            data: {
+                labels: window.studentChartLabels,
+                datasets: [{
+                    label: 'Redações Enviadas',
+                    data: window.studentChartData,
+                    backgroundColor: type === 'pie' ? [
+                        'rgba(59, 130, 246, 0.8)',
+                        'rgba(16, 185, 129, 0.8)',
+                        'rgba(251, 191, 36, 0.8)',
+                        'rgba(239, 68, 68, 0.8)',
+                        'rgba(139, 92, 246, 0.8)',
+                        'rgba(236, 72, 153, 0.8)',
+                    ] : type === 'line' ? gradient : 'rgba(59, 130, 246, 0.8)',
+                    borderColor: type === 'pie' ? [
+                        'rgba(59, 130, 246, 1)',
+                        'rgba(16, 185, 129, 1)',
+                        'rgba(251, 191, 36, 1)',
+                        'rgba(239, 68, 68, 1)',
+                        'rgba(139, 92, 246, 1)',
+                        'rgba(236, 72, 153, 1)',
+                    ] : 'rgba(59, 130, 246, 1)',
+                    borderWidth: type === 'line' ? 3 : 2,
+                    fill: type === 'line' ? true : false,
+                    tension: type === 'line' ? 0.4 : 0,
+                    pointRadius: type === 'line' ? 4 : 0,
+                    pointHoverRadius: type === 'line' ? 6 : 0,
+                    pointBackgroundColor: type === 'line' ? 'rgba(59, 130, 246, 1)' : undefined,
+                    pointBorderColor: type === 'line' ? '#fff' : undefined,
+                    pointBorderWidth: type === 'line' ? 2 : 0,
+                    pointHoverBackgroundColor: type === 'line' ? 'rgba(59, 130, 246, 1)' : undefined,
+                    pointHoverBorderColor: type === 'line' ? '#fff' : undefined,
+                    pointHoverBorderWidth: type === 'line' ? 3 : 0,
+                    shadowOffsetX: type === 'line' ? 0 : 0,
+                    shadowOffsetY: type === 'line' ? 2 : 0,
+                    shadowBlur: type === 'line' ? 4 : 0,
+                    shadowColor: type === 'line' ? 'rgba(59, 130, 246, 0.3)' : undefined
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: type === 'line' ? 2000 : 1000,
+                    easing: type === 'line' ? 'easeInOutQuart' : 'easeInOutQuart'
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                scales: type === 'bar' ? {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                } : type === 'line' ? {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)',
+                            drawBorder: false
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                } : {},
+                plugins: {
+                    legend: {
+                        display: type === 'pie' || type === 'line',
+                        position: type === 'pie' ? 'right' : 'top'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Redações Enviadas por Dia (Últimos 30 dias)'
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        titleFont: {
+                            size: 14,
+                            weight: 'bold'
+                        },
+                        bodyFont: {
+                            size: 13
+                        },
+                        borderColor: type === 'line' ? 'rgba(59, 130, 246, 0.5)' : undefined,
+                        borderWidth: type === 'line' ? 1 : 0,
+                        displayColors: true,
+                        callbacks: type === 'line' ? {
+                            label: function(context) {
+                                return 'Redações: ' + context.parsed.y;
+                            }
+                        } : undefined
+                    }
+                }
+            }
+        };
+        
+        window.studentEssaysChart = new Chart(ctx, config);
+    };
+</script>
+{% endif %}
+

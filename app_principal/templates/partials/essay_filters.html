@@ -1,0 +1,47 @@
+<div class="bg-white rounded-lg shadow-md p-6 mb-6">
+    <form method="get" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label for="search" class="block text-sm font-medium text-gray-700 mb-2">Buscar por Título</label>
+                <input 
+                    type="text" 
+                    id="search" 
+                    name="search" 
+                    value="{{ search_query }}"
+                    placeholder="Digite o título da redação..."
+                    class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+            </div>
+            <div>
+                <label for="status" class="block text-sm font-medium text-gray-700 mb-2">Filtrar por Status</label>
+                <select 
+                    id="status" 
+                    name="status" 
+                    class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    onchange="this.form.submit()"
+                >
+                    {% if is_student %}
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Todas</option>
+                    {% else %}
+                        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pendentes</option>
+                    {% endif %}
+                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pendentes</option>
+                    <option value="evaluated" {% if status_filter == 'evaluated' %}selected{% endif %}>Avaliadas</option>
+                    {% if is_student %}
+                    {% else %}
+                        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Todas</option>
+                    {% endif %}
+                </select>
+            </div>
+            <div class="flex items-end">
+                <button 
+                    type="submit" 
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition"
+                >
+                    Buscar
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+

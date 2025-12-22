@@ -1,0 +1,11 @@
+{% if is_student %}
+    <button @click="view = 'dashboard'; {% if not is_teacher %}sidebarOpen = false{% endif %}" :class="view === 'dashboard' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Dashboard</button>
+    <button @click="view = 'essays'; {% if not is_teacher %}sidebarOpen = false{% endif %}" :class="view === 'essays' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Minhas Redações</button>
+    <button @click="view = 'submit'; {% if not is_teacher %}sidebarOpen = false{% endif %}" :class="view === 'submit' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Enviar Redação</button>
+    <a href="{% url 'messages' %}" {% if not is_teacher %}@click="sidebarOpen = false"{% endif %} class="w-full text-left px-4 py-3 rounded-lg transition text-gray-700 hover:bg-gray-200 block">Mensagens</a>
+{% else %}
+    <button @click="view = 'dashboard'; {% if not is_teacher %}sidebarOpen = false{% endif %}" :class="view === 'dashboard' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Dashboard</button>
+    <button @click="view = 'evaluate'; {% if not is_teacher %}sidebarOpen = false{% endif %}" :class="view === 'evaluate' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200'" class="w-full text-left px-4 py-3 rounded-lg transition">Avaliar Redações</button>
+    <a href="{% url 'messages' %}" {% if not is_teacher %}@click="sidebarOpen = false"{% endif %} class="w-full text-left px-4 py-3 rounded-lg transition text-gray-700 hover:bg-gray-200 block">Mensagens</a>
+{% endif %}
+

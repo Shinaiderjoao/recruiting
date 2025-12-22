@@ -1,0 +1,24 @@
+<div x-show="view === 'essays'" x-transition class="max-w-7xl" x-data="{ selectedEssay: null, viewModal: false }">
+    <h2 class="text-3xl font-bold text-gray-900 mb-8">Minhas Redações</h2>
+    
+    {% include 'partials/essay_filters.html' %}
+    
+    {% if page_obj %}
+        <div class="mb-4 text-sm text-gray-600">
+            Mostrando {{ page_obj.start_index }} a {{ page_obj.end_index }} de {{ page_obj.paginator.count }} redações
+        </div>
+        
+        {% include 'partials/essay_cards.html' %}
+        {% include 'partials/essay_table.html' %}
+        {% include 'partials/pagination.html' %}
+        {% include 'partials/essay_view_modal.html' %}
+    {% else %}
+        <div class="text-center py-12 bg-gray-50 rounded-lg">
+            <p class="text-gray-500 text-lg mb-4">Você ainda não enviou nenhuma redação</p>
+            <button @click="view = 'submit'" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium">
+                Enviar primeira redação
+            </button>
+        </div>
+    {% endif %}
+</div>
+

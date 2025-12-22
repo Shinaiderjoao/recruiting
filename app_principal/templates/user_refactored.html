@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Painel do Usuário - Mupi{% endblock %}
+
+{% block content %}
+<div x-data="{ view: '{% if is_teacher %}{% if search_query or status_filter %}evaluate{% else %}dashboard{% endif %}{% else %}dashboard{% endif %}', logoutModal: false, sidebarOpen: false, chartType: 'bar' }" x-cloak>
+    {% include 'partials/header.html' %}
+    {% include 'partials/logout_modal.html' %}
+
+    <div class="flex">
+        {% include 'partials/sidebar.html' %}
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 sm:p-8 min-w-0">
+            {% if messages %}
+                <div class="mb-6 space-y-2">
+                    {% for message in messages %}
+                        <div class="p-4 rounded-lg {% if message.tags %}bg-green-100 text-green-700{% else %}bg-blue-100 text-blue-700{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            {% if is_student %}
+                {% include 'partials/student_dashboard.html' %}
+                {% include 'partials/student_essays.html' %}
+                {% include 'partials/student_submit.html' %}
+            {% endif %}
+
+            {% if is_teacher %}
+                {% include 'partials/teacher_dashboard.html' %}
+                {% include 'partials/teacher_evaluate.html' %}
+            {% endif %}
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+    {% include 'partials/chart_scripts.html' %}
+{% endblock %}
+

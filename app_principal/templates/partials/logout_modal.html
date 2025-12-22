@@ -1,0 +1,25 @@
+{% load static %}
+<div
+    x-show="logoutModal"
+    x-transition.opacity
+    @keydown.escape.window="logoutModal = false"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+    style="display: none;"
+>
+    <div class="absolute inset-0" @click="logoutModal = false"></div>
+    <div class="bg-white rounded-lg shadow-lg w-full max-w-md mx-4 relative z-10 p-6" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+        <div class="flex items-center justify-center mb-4">
+            <img src="{% static 'logo.png' %}" alt="logo" class="w-15 h-10">
+        </div>
+        <h1 id="logout-title" class="text-xl font-semibold text-blue-950 mb-2 text-center">Sair da Conta</h1>
+        <p class="text-gray-700 text-center mb-4">Tem certeza que deseja encerrar sua sessão?</p>
+        <div class="flex gap-3 justify-center">
+            <button type="button" @click="logoutModal = false" class="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300">Cancelar</button>
+            <form action="{% url 'logout' %}" method="post" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="px-4 py-2 rounded bg-red-600 text-white hover:bg-red-700">Sair</button>
+            </form>
+        </div>
+    </div>
+</div>
+

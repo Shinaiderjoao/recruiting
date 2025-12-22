@@ -36,4 +36,14 @@ urlpatterns = [
     path('dashboard/', views.user_dashboard, name='user_dashboard'),
     path('essay/submit/', views.submit_essay, name='submit_essay'),
     path('essay/<int:essay_id>/evaluate/', views.evaluate_essay, name='evaluate_essay'),
+    path('essay/<int:essay_id>/delete/', views.delete_essay, name='delete_essay'),
+    
+    # Messages/Chat
+    path('messages/', views.messages_view, name='messages'),
+    path('messages/send/', views.send_message, name='send_message'),
+    path('messages/get/', views.get_messages, name='get_messages'),
+    path('messages/<int:user_id>/', views.get_messages, name='get_messages'),
 ]
+
+# Custom 404 handler
+handler404 = views.custom_404_view

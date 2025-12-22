@@ -4,11 +4,31 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
-from .models import UserProfile, Essay
+from django.http import Http404
+from functools import wraps
+from .models import UserProfile, Essay, Message
 import json
 from django.http import JsonResponse
 from django.utils import timezone
+from django.db.models import Count, Q
+from django.core.paginator import Paginator
+from datetime import datetime, timedelta
+from collections import defaultdict
 
+
+def login_required_404(view_func):
+    """
+    Decorator that returns 404 page instead of redirecting to login
+    when user is not authenticated. Works even with DEBUG=True.
+    """
+    @wraps(view_func)
+    def _wrapped_view(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            # Render 404 template directly instead of raising Http404
+            # This ensures it works even when DEBUG=True
+            return render(request, '404.html', status=404)
+        return view_func(request, *args, **kwargs)
+    return _wrapped_view
 
 
 def landpage(request):
@@ -115,11 +135,15 @@ def signup(request):
     return redirect('landpage')
 
 
-@login_required
+@login_required_404
 def user_dashboard(request):
     """User dashboard for both students and professors"""
     # Ensure user has a profile, create if doesn't exist
     profile, created = UserProfile.objects.get_or_create(user=request.user)
+    
+    # Check if this is an HTMX request for filtering essays
+    # HTMX sends 'HX-Request' header with value 'true'
+    is_htmx = request.headers.get('HX-Request', '').lower() == 'true' or request.META.get('HTTP_HX_REQUEST', '').lower() == 'true'
     
     context = {
         'user_role': profile.role,
@@ -128,18 +152,131 @@ def user_dashboard(request):
     }
     
     if profile.role == 'student':
-        # Get student's own essays
-        essays = Essay.objects.filter(student=request.user)
-        context['essays'] = essays
+        # Dados para o gráfico de redações enviadas por dia (últimos 30 dias)
+        student_essays = Essay.objects.filter(student=request.user)
+        
+        # Agrupar por dia
+        chart_data = defaultdict(int)
+        today = timezone.now().date()
+        for i in range(30):
+            date = today - timedelta(days=i)
+            chart_data[date.strftime('%d/%m')] = 0
+        
+        for essay in student_essays:
+            if essay.created_at:
+                date_key = essay.created_at.date().strftime('%d/%m')
+                chart_data[date_key] += 1
+        
+        # Ordenar por data
+        sorted_dates = sorted(chart_data.keys(), key=lambda x: datetime.strptime(x, '%d/%m'))
+        context['chart_labels'] = json.dumps(sorted_dates)
+        context['chart_data'] = json.dumps([chart_data[date] for date in sorted_dates])
+        context['total_essays'] = student_essays.count()
+        
+        # Filtros e paginação para redações do aluno
+        search_query = request.GET.get('search', '').strip()
+        status_filter = request.GET.get('status', 'all')  # Por padrão, mostrar todas
+        
+        # Query base
+        essays_query = Essay.objects.filter(student=request.user)
+        
+        # Aplicar filtro de status
+        if status_filter == 'pending':
+            essays_query = essays_query.filter(status__in=['submitted', 'pending'])
+        elif status_filter == 'evaluated':
+            essays_query = essays_query.filter(status='evaluated')
+        elif status_filter == 'deleted':
+            essays_query = essays_query.filter(status='deleted')
+        # Se for 'all', não filtra por status (mas exclui deletadas por padrão)
+        
+        # Por padrão, excluir redações deletadas (a menos que o filtro seja 'deleted' ou 'all')
+        if status_filter not in ['deleted', 'all']:
+            essays_query = essays_query.exclude(status='deleted')
+        
+        # Aplicar filtro de busca por título
+        if search_query:
+            essays_query = essays_query.filter(title__icontains=search_query)
+        
+        # Paginação
+        paginator = Paginator(essays_query, 10)
+        page_number = request.GET.get('page', 1)
+        page_obj = paginator.get_page(page_number)
+        
+        context['essays'] = page_obj
+        context['search_query'] = search_query
+        context['status_filter'] = status_filter
+        context['page_obj'] = page_obj
+        
+        # If HTMX request, return only the essays list
+        if is_htmx:
+            return render(request, 'partials/student_essays_list.html', context)
     elif profile.role == 'teacher':
-        # Get all student essays for teacher to evaluate
-        essays = Essay.objects.exclude(student=request.user).select_related('student', 'evaluated_by')
-        context['essays'] = essays
+        # Dados para o gráfico de redações corrigidas por dia (últimos 30 dias)
+        evaluated_essays = Essay.objects.filter(
+            status='evaluated',
+            evaluated_by=request.user
+        ).exclude(evaluated_at__isnull=True)
+        
+        # Agrupar por dia
+        chart_data = defaultdict(int)
+        today = timezone.now().date()
+        for i in range(30):
+            date = today - timedelta(days=i)
+            chart_data[date.strftime('%d/%m')] = 0
+        
+        for essay in evaluated_essays:
+            if essay.evaluated_at:
+                date_key = essay.evaluated_at.date().strftime('%d/%m')
+                chart_data[date_key] += 1
+        
+        # Ordenar por data
+        sorted_dates = sorted(chart_data.keys(), key=lambda x: datetime.strptime(x, '%d/%m'))
+        context['chart_labels'] = json.dumps(sorted_dates)
+        context['chart_data'] = json.dumps([chart_data[date] for date in sorted_dates])
+        context['total_evaluated'] = evaluated_essays.count()
+        
+        # Filtros e paginação para redações
+        search_query = request.GET.get('search', '').strip()
+        status_filter = request.GET.get('status', 'pending')  # Por padrão, mostrar apenas pendentes
+        
+        # Query base
+        essays_query = Essay.objects.exclude(student=request.user).select_related('student', 'evaluated_by')
+        
+        # Aplicar filtro de status
+        if status_filter == 'pending':
+            essays_query = essays_query.filter(status__in=['submitted', 'pending'])
+        elif status_filter == 'evaluated':
+            essays_query = essays_query.filter(status='evaluated')
+        elif status_filter == 'deleted':
+            essays_query = essays_query.filter(status='deleted')
+        # Se for 'all', não filtra por status (mas exclui deletadas por padrão)
+        
+        # Por padrão, excluir redações deletadas (a menos que o filtro seja 'deleted' ou 'all')
+        if status_filter not in ['deleted', 'all']:
+            essays_query = essays_query.exclude(status='deleted')
+        
+        # Aplicar filtro de busca por título
+        if search_query:
+            essays_query = essays_query.filter(title__icontains=search_query)
+        
+        # Paginação
+        paginator = Paginator(essays_query, 10)
+        page_number = request.GET.get('page', 1)
+        page_obj = paginator.get_page(page_number)
+        
+        context['essays'] = page_obj
+        context['search_query'] = search_query
+        context['status_filter'] = status_filter
+        context['page_obj'] = page_obj
+        
+        # If HTMX request, return only the essays list
+        if is_htmx:
+            return render(request, 'partials/teacher_essays_list.html', context)
     
     return render(request, 'user.html', context)
 
 
-@login_required
+@login_required_404
 @require_http_methods(["POST"])
 def submit_essay(request):
     """Handle essay submission from students"""
@@ -165,10 +302,10 @@ def submit_essay(request):
     return redirect('user_dashboard')
 
 
-@login_required
+@login_required_404
 @require_http_methods(["POST"])
 def evaluate_essay(request, essay_id):
-    """Handle essay evaluation from teachers"""
+    """Handle essay evaluation from teachers (both new evaluations and updates)"""
     profile = UserProfile.objects.get(user=request.user)
     if profile.role != 'teacher':
         return JsonResponse({'error': 'Only teachers can evaluate essays'}, status=403)
@@ -180,20 +317,214 @@ def evaluate_essay(request, essay_id):
     
     score = request.POST.get('score')
     feedback = request.POST.get('feedback', '').strip()
+    corrected_content = request.POST.get('corrected_content', '').strip()
     
+    # Processar nota
     try:
-        score = int(score)
-        if not (0 <= score <= 1000):
-            return JsonResponse({'error': 'Score must be between 0 and 1000'}, status=400)
+        if score:
+            score = int(score)
+        else:
+            # Se não foi fornecida e já existe uma avaliação, manter a nota existente
+            score = essay.score if essay.score is not None else 500
     except (TypeError, ValueError):
-        return JsonResponse({'error': 'Invalid score'}, status=400)
+        # Se houver erro, usar a nota existente ou padrão
+        score = essay.score if essay.score is not None else 500
+    
+    # Validar nota
+    if not (0 <= score <= 1000):
+        return JsonResponse({'error': 'Score must be between 0 and 1000'}, status=400)
+    
+    # Verificar se é uma nova avaliação ou atualização
+    is_new_evaluation = essay.status != 'evaluated' or not essay.evaluated_by
     
     essay.score = score
     essay.feedback = feedback
+    essay.corrected_content = corrected_content
     essay.status = 'evaluated'
-    essay.evaluated_by = request.user
-    essay.evaluated_at = timezone.now()
+    
+    # Se é uma nova avaliação, definir avaliador e data
+    if is_new_evaluation:
+        essay.evaluated_by = request.user
+        essay.evaluated_at = timezone.now()
+    
     essay.save()
     
-    messages.success(request, f'Redação "{essay.title}" avaliada com sucesso!')
+    if is_new_evaluation:
+        messages.success(request, f'Redação "{essay.title}" avaliada com sucesso!')
+    else:
+        messages.success(request, f'Redação "{essay.title}" atualizada com sucesso!')
+    
     return redirect('user_dashboard')
+
+
+@login_required_404
+def messages_view(request):
+    """Chat view for teachers and students"""
+    profile, created = UserProfile.objects.get_or_create(user=request.user)
+    
+    # Obter o usuário da conversa (se especificado)
+    other_user_id = request.GET.get('user', None)
+    other_user = None
+    
+    if other_user_id:
+        try:
+            other_user = User.objects.get(id=other_user_id)
+            # Verificar se pode conversar com este usuário
+            if profile.role == 'student':
+                # Aluno só pode conversar com professores
+                if not other_user.profile.role == 'teacher':
+                    other_user = None
+            elif profile.role == 'teacher':
+                # Professor pode conversar com alunos
+                if not other_user.profile.role == 'student':
+                    other_user = None
+        except User.DoesNotExist:
+            other_user = None
+    
+    # Obter lista de conversas
+    if profile.role == 'student':
+        # Aluno vê conversas com professores que avaliaram suas redações
+        teachers = User.objects.filter(
+            profile__role='teacher',
+            evaluated_essays__student=request.user
+        ).distinct()
+        conversations = teachers
+    else:
+        # Professor vê conversas com alunos que têm redações
+        students = User.objects.filter(
+            profile__role='student',
+            essays__isnull=False
+        ).distinct()
+        conversations = students
+    
+    # Obter mensagens se houver outro usuário selecionado
+    messages_list = []
+    if other_user:
+        messages_list = Message.objects.filter(
+            (Q(sender=request.user) & Q(recipient=other_user)) |
+            (Q(sender=other_user) & Q(recipient=request.user))
+        ).order_by('created_at')
+        
+        # Marcar mensagens recebidas como lidas
+        Message.objects.filter(
+            sender=other_user,
+            recipient=request.user,
+            is_read=False
+        ).update(is_read=True, read_at=timezone.now())
+    
+    context = {
+        'is_student': profile.role == 'student',
+        'is_teacher': profile.role == 'teacher',
+        'other_user': other_user,
+        'messages': messages_list,
+        'conversations': conversations,
+    }
+    
+    return render(request, 'mensage.html', context)
+
+
+@login_required_404
+@require_http_methods(["POST"])
+def send_message(request):
+    """Send a message"""
+    recipient_id = request.POST.get('recipient_id')
+    content = request.POST.get('content', '').strip()
+    
+    if not recipient_id or not content:
+        return JsonResponse({'error': 'Recipient and content are required'}, status=400)
+    
+    try:
+        recipient = User.objects.get(id=recipient_id)
+    except User.DoesNotExist:
+        return JsonResponse({'error': 'Recipient not found'}, status=404)
+    
+    # Verificar permissões
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    recipient_profile, _ = UserProfile.objects.get_or_create(user=recipient)
+    
+    if profile.role == 'student' and recipient_profile.role != 'teacher':
+        return JsonResponse({'error': 'Students can only message teachers'}, status=403)
+    if profile.role == 'teacher' and recipient_profile.role != 'student':
+        return JsonResponse({'error': 'Teachers can only message students'}, status=403)
+    
+    message = Message.objects.create(
+        sender=request.user,
+        recipient=recipient,
+        content=content
+    )
+    
+    # Retornar HTML da mensagem para HTMX
+    return render(request, 'partials/message_item.html', {
+        'message': message,
+        'current_user': request.user
+    })
+
+
+
+@login_required_404
+def get_messages(request, user_id=None):
+    """Get messages for a conversation (HTMX endpoint)"""
+
+    user_id = request.GET.get('user_id') or user_id
+
+    if not user_id:
+        return JsonResponse({'error': 'User ID is required'}, status=400)
+
+    try:
+        other_user = User.objects.get(id=user_id)
+    except User.DoesNotExist:
+        return JsonResponse({'error': 'User not found'}, status=404)
+
+    messages_list = Message.objects.filter(
+        (Q(sender=request.user) & Q(recipient=other_user)) |
+        (Q(sender=other_user) & Q(recipient=request.user))
+    ).order_by('created_at')
+
+    # Marcar mensagens recebidas como lidas
+    Message.objects.filter(
+        sender=other_user,
+        recipient=request.user,
+        is_read=False
+    ).update(is_read=True, read_at=timezone.now())
+
+    return render(request, 'partials/messages_list.html', {
+        'messages': messages_list,
+        'current_user': request.user,
+        'other_user': other_user
+    })
+
+
+@login_required_404
+@require_http_methods(["POST"])
+def delete_essay(request, essay_id):
+    """Soft delete an essay (change status to deleted)"""
+    try:
+        essay = Essay.objects.get(id=essay_id)
+    except Essay.DoesNotExist:
+        return JsonResponse({'error': 'Essay not found'}, status=404)
+    
+    # Verificar permissões: apenas o aluno dono ou um professor pode excluir
+    profile = UserProfile.objects.get(user=request.user)
+    
+    if profile.role == 'student':
+        # Aluno só pode excluir suas próprias redações
+        if essay.student != request.user:
+            return JsonResponse({'error': 'You can only delete your own essays'}, status=403)
+    elif profile.role == 'teacher':
+        # Professor pode excluir qualquer redação
+        pass
+    else:
+        return JsonResponse({'error': 'Invalid role'}, status=403)
+    
+    # Soft delete: apenas mudar o status
+    essay.status = 'deleted'
+    essay.save()
+    
+    messages.success(request, f'Redação "{essay.title}" excluída com sucesso!')
+    return redirect('user_dashboard')
+
+
+def custom_404_view(request, exception=None):
+    """Custom 404 error page view"""
+    return render(request, '404.html', status=404)
+

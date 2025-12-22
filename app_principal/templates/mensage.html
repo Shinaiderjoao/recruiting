@@ -1,0 +1,182 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js" defer></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <title>Mensagens - Mupi</title>
+</head>
+<body class="bg-gray-100">
+    <div x-data="{ 
+        selectedUser: {% if other_user %}{{ other_user.id }}{% else %}null{% endif %},
+        getUserName(userId) {
+            const users = {
+                {% for user in conversations %}
+                {{ user.id }}: '{{ user.get_full_name|default:user.username }}',
+                {% endfor %}
+            };
+            return users[userId] || 'Usuário';
+        }
+    }" class="h-screen flex flex-col">
+        <!-- Header -->
+        <header class="bg-white shadow p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <img src="{% static 'logo.png' %}" alt="logo" class="w-15 h-10">
+                <h1 class="text-xl font-bold text-gray-900 ml-32">Mensagens</h1>
+            </div>
+            <div class="flex items-center gap-3 justify-around w-72">
+                <span class="text-sm bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium">
+                    {% if is_student %}Aluno{% else %}Professor{% endif %}
+                </span>
+                <a href="{% url 'user_dashboard' %}" class="text-white font-medium bg-blue-950 hover:bg-blue-900 rounded-lg p-3 pr-6 pl-6">Voltar ao Menu</a>
+            </div>
+        </header>
+
+        <div class="flex-1 flex overflow-hidden">
+            <!-- Lista de Conversas -->
+            <aside class="w-64 bg-white border-r border-gray-200 overflow-y-auto">
+                <div class="p-4">
+                    <h2 class="text-lg font-bold text-gray-900 mb-4">Conversas</h2>
+                    {% if conversations %}
+                        <div class="space-y-2">
+                            {% for user in conversations %}
+                                <button
+                                    @click="selectedUser = {{ user.id }}"
+                                    :class="selectedUser === {{ user.id }} ? 'bg-blue-50 border-blue-500' : 'bg-gray-50 border-gray-200'"
+                                    class="w-full text-left p-3 rounded-lg border-2 transition-colors hover:bg-gray-100"
+                                    hx-get="{% url 'get_messages' user.id %}"
+                                    hx-target="#messages-container"
+                                    hx-swap="innerHTML"
+                                    hx-trigger="click"
+                                    hx-on::after-request="selectedUser = {{ user.id }}"
+                                >
+                                    <div class="font-semibold text-gray-900">
+                                        {{ user.get_full_name|default:user.username }}
+                                    </div>
+                                    <div class="text-xs text-gray-500 mt-1">
+                                        {% if is_student %}Professor{% else %}Aluno{% endif %}
+                                    </div>
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-gray-500 text-sm">Nenhuma conversa disponível</p>
+                    {% endif %}
+                </div>
+            </aside>
+
+            <!-- Área de Chat -->
+            <main class="flex-1 flex flex-col">
+                <!-- Header da Conversa (mostrar quando usuário selecionado) -->
+                <div x-show="selectedUser" x-cloak class="bg-white border-b border-gray-200 p-4">
+                    <h2 class="text-lg font-bold text-gray-900" x-text="getUserName(selectedUser)"></h2>
+                    <p class="text-sm text-gray-500">
+                        {% if is_student %}Professor{% else %}Aluno{% endif %}
+                    </p>
+                </div>
+
+               
+
+                <div
+                    id="messages-container"
+                    class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50"
+                    x-show="selectedUser"
+                    hx-get="{% url 'get_messages' %}"
+                    hx-trigger="every 2s"
+                    hx-target="#messages-container"
+                    hx-swap="innerHTML"
+                    hx-vals='js:{ user_id: selectedUser }'
+                >
+                        {% if other_user %}
+                            {% include 'partials/messages_list.html' %}
+                        {% else %}
+                            <div class="text-center text-gray-500 py-8">
+                                <p>Nenhuma mensagem ainda. Comece a conversa!</p>
+                            </div>
+                        {% endif %}
+                </div>
+
+                 <!-- Formulário de Envio -->
+                <div x-show="selectedUser" x-cloak class="bg-white border-t border-gray-200 p-4">
+                    <form 
+                        hx-post="{% url 'send_message' %}"
+                        hx-target="#messages-container"
+                        hx-swap="beforeend"
+                        hx-on::after-request="if(event.detail.successful) { const input = document.getElementById('message-input'); if(input) input.value = ''; scrollToBottom(); }"
+                        class="flex gap-2"
+                    >
+                        {% csrf_token %}
+                        <input type="hidden" name="recipient_id" x-bind:value="selectedUser">
+                        <input
+                            type="text"
+                            id="message-input"
+                            name="content"
+                            placeholder="Digite sua mensagem..."
+                            required
+                            autocomplete="off"
+                            class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                        <button
+                            type="submit"
+                            class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition"
+                        >
+                            Enviar
+                        </button>
+                    </form>
+                </div>
+
+
+
+                <!-- Mensagem quando nenhum usuário está selecionado -->
+                <div x-show="!selectedUser" class="flex-1 flex items-center justify-center">
+                    <div class="text-center">
+                        <svg class="w-24 h-24 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                        </svg>
+                        <p class="text-gray-500 text-lg">Selecione uma conversa para começar</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Scroll automático para a última mensagem
+        function scrollToBottom() {
+            const container = document.getElementById('messages-container');
+            if (container) {
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        // Scroll quando novas mensagens são adicionadas
+        document.body.addEventListener('htmx:afterSwap', function(event) {
+            if (event.detail.target.id === 'messages-container') {
+                setTimeout(scrollToBottom, 100);
+            }
+        });
+
+        // Scroll quando mensagens são atualizadas
+        document.body.addEventListener('htmx:afterRequest', function(event) {
+            if (event.detail.target && event.detail.target.id === 'messages-container') {
+                setTimeout(scrollToBottom, 100);
+            }
+        });
+
+        // Scroll inicial
+        setTimeout(scrollToBottom, 100);
+        
+        // Scroll após carregar mensagens via HTMX
+        document.body.addEventListener('htmx:load', function(event) {
+            if (event.detail.target && event.detail.target.id === 'messages-container') {
+                setTimeout(scrollToBottom, 100);
+            }
+        });
+    </script>
+</body>
+</html>
+
